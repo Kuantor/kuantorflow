@@ -31,7 +31,7 @@ RUN_DB_ROUNDTRIP=1 venv/Scripts/python -m pytest -q -rs tests/test_<x>_db.py   #
 - **Targeted by default:** the new test file plus the neighbours it could
   affect (the page's own tests, `test_stylesheet_parses.py` for CSS,
   `test_help_page.py` for the guide). Anton's rule, 1 Oct.
-- **The full offline suite** (~2 min, ~2,700 tests) when shared Python changes:
+- **The full offline suite** (~2 min, ~3,500 tests) when shared Python changes:
   `web.py`, `utils.py`, `parsers.py`, the `rounds.py` chassis, `chat.py`'s
   inputs, the schema — or when a change's reach is unclear.
 - **The real-MySQL tier when the change *is* SQL**: the offline fakes agree with
