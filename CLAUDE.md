@@ -82,7 +82,7 @@ topic's word list*, *`schema.sql` + `apply_schema.py`*,
 is gone*, *`robots.txt`*, *Three pools per paid action*, *Per-account
 ceilings*, *`recall_answers`*, *`recall_schedule` + `recall.py`*, *My
 progress*, *The Quiz's two directions*, *`confirmed_words`*, *`topics`*,
-*`topics.is_public` + `topics.namespace`*, *`topic_sections`*, *`visits`*, *`aspect_pairs`*, *`answer_verdicts`*.
+*`topics.is_public` + `topics.namespace`*, *`topic_sections`*, *`visits`*, *`aspect_pairs`*, *`answer_verdicts`*, *Moved from the README (#661)*.
 
 **The module split** (*The split (#418)*). Six modules in one dependency
 direction: `web.py` ← `icons.py` ← `cards.py` ← `rounds.py` ← `chat.py` ←
