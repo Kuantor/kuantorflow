@@ -1243,3 +1243,39 @@ prompt agreed with 24 and was never more generous than the label; its
 disagreements are stricter (`спадок` for cultural *heritage* is yellow). It is
 `USAGE_CHECK`, the fifth paid call, with its `MODEL-USAGE` line; each round
 writes a `CHECK` line to `games.log` and its `ROUND` line counts `close=`.
+
+## Moved from the README (#661)
+
+**Moved from the README (#661)** — decisions the old README recorded and no
+other section did, kept when it became a short front door.
+
+- **The lookup tip** (#19, `static/js/lookup_tip.js`) shows on every page load
+  and goes on the first touch of the Word box. **Nothing is remembered between
+  visits, deliberately**: a "seen once" flag would mostly be set by whoever was
+  testing, who would then never see it again. It is in the site blue, not the
+  page's amber, because a tip in the error colour reads as an error.
+- **An exhausted Claude credit** (#99, `billing.py`) is the one failure where
+  "try again" is wrong, so it gets its own sentence naming `SUPPORT_EMAIL`.
+  There is **no check on entry**: a balance cannot be read without spending a
+  call, and it would be stale a minute later.
+- **Hiding a language is visual only** (#46/#79/#111): lookups still fetch and
+  cards still store both. The edit dialog does not render a hidden language,
+  so it does not submit it, and `update_flashcard()` reads a missing key as
+  "leave it alone" (#176); an editor that emptied the hidden half would make
+  hiding destructive.
+- **Moving a card** (#177) runs no duplicate check, because duplicates are per
+  word and part of speech, never per topic; it is logged as an edit of
+  `topic`. Moving a whole topic is #178's, not this control's.
+- **Use only individual cards** (#127) is a view filter and nothing else. It
+  is disabled for anonymous visitors, who share `config-default.json`: left on
+  there it would hide the site from all of them at once. An emptied page says
+  why, or it looks broken.
+- **Names** (#148) come from Google's `given_name` whole, never split from the
+  display name. A learner who wants something shorter tells Mykola
+  (ai_agent#62): `users.preferred_name`, collapsed to one line and cut to 40
+  characters by the agent (`MAX_PREFERRED_NAME` in `ai_agent`),
+  because it is fed back into his system prompt.
+- **Blocking** (#126) is run from the automation repo:
+  `maintenance/block_user.py <email> --reason "…"`, `--unblock`, `--list`.
+  It only calls `utils.set_user_blocked()`, and writes `USER-BLOCK` /
+  `USER-UNBLOCK` to `cards.log`.
