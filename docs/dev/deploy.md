@@ -74,6 +74,33 @@ distinction invisible, which is the point of copying rather than inventing a
 second one; **different** keys would have the same companion billing two
 accounts depending on how he was started, with nothing anywhere saying so.
 
+**Pausing every paid feature: `PAID_PAUSED=1`** (#663). One line in
+`kuantorflow/.env`, then **Reload** on the Web tab. No deploy, no schema step,
+and the key stays where it is. While it is on:
+
+- every page shows a yellow banner naming what is off (`billing.paused_notice()`);
+- Mykola's widget is gone, and his chat, stream, recap and chat page refuse on
+  the server before any quota is claimed, writing a `PAUSED` line to
+  `mykola.log`;
+- Generate a text and the topic builder are hidden and their routes 404, as
+  with no key;
+- a word lookup makes the dictionary-only card with #349's notice, and an
+  uploaded file keeps its glued translations whole;
+- the Quiz grades answers by the exact rule and stored verdicts only.
+
+To resume, delete the line or set it to `0`, and **Reload** again. Only
+`kuantorflow/.env` holds it: the app does the checking, and Mykola is reached
+through the app. Removing the key still works as a lever, but it has to come
+out of **both** `.env` files and it leaves Mykola on the page, failing every
+message. The switch exists so that nobody has to do that.
+
+```bash
+# On PythonAnywhere: pause, then reload the web app from the Web tab
+echo 'PAID_PAUSED=1' >> ~/kuantorflow/.env
+# resume: remove the line, then reload
+sed -i '/^PAID_PAUSED=/d' ~/kuantorflow/.env
+```
+
 **`en.wiktionary.org` is reachable from there** — verified on the deployment
 on 30 August, the day #258 shipped:
 
@@ -447,3 +474,8 @@ counter table and touches no existing row, so there is nothing to check
 afterwards beyond the script's own output. #237 also needs `ANTHROPIC_API_KEY`
 to be readable by the web app — set it in `kuantorflow/.env` (#412), and without
 it the activity simply does not appear.
+
+**#663 needs nothing on the deploy itself**: no schema step and no new
+requirement. The switch is off unless `PAID_PAUSED` is set, so the deploy
+changes nothing a learner sees until the line goes into `.env`. How to use it
+is in the paragraph on pausing, near the top.

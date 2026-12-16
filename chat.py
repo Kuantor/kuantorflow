@@ -241,6 +241,14 @@ def _mykola_chat_inputs():
     if not MYKOLA_AVAILABLE:
         return None, (jsonify({"error": "Mykola is not available on this server."}), 503)
 
+    # #663. Paused by the admin: refused here, before the quota below is
+    # claimed, so a paused message costs the learner nothing. The widget is
+    # already hidden; this is what holds for a page loaded before the pause or
+    # a request made by hand.
+    if billing.paused():
+        applog.paused("chat", user=web._current_email())
+        return None, (jsonify({"error": billing.paused_notice()}), 503)
+
     # A blocked account (#126) does not get the widget, but hiding it is
     # presentation: this is the refusal that holds for a request made by hand.
     # Before the length and content checks, so a blocked visitor cannot use
@@ -605,7 +613,7 @@ def mykola_about():
 @app.route("/mykola/chat-page")
 def mykola_chat_page():
     """Open ai_agent's own chat page template from this app."""
-    if not MYKOLA_AVAILABLE:
+    if not MYKOLA_AVAILABLE or billing.paused():     # #663
         abort(404)
     return _render_ai_agent_template("index.html")
 
@@ -800,7 +808,10 @@ def inject_mykola():
     answers every message with a refusal would be worse than not offering it.
     """
     return {
-        "mykola_enabled": MYKOLA_AVAILABLE and not web.is_blocked(),
+        # Paused (#663) hides him like a block does: a chat box that answers
+        # every message with a refusal would be worse than none.
+        "mykola_enabled": (MYKOLA_AVAILABLE and not web.is_blocked()
+                           and not billing.paused()),
         # The widget's `maxlength` (#564): the server's cap, so the learner
         # meets the limit while typing rather than as a refusal after sending.
         "mykola_message_max": web.MAX_CHAT_MESSAGE_CHARS,
@@ -951,7 +962,8 @@ def mykola_recap():
       recap, so a learner paid for one on every visit whether they wanted it
       or not.
     """
-    if not MYKOLA_AVAILABLE or not session.get("user") or web.is_blocked():
+    if (not MYKOLA_AVAILABLE or not session.get("user") or web.is_blocked()
+            or billing.paused()):                     # #663
         return jsonify({"recap": None})
     body = request.get_json(silent=True) or {}
     requested = bool(body.get("requested"))

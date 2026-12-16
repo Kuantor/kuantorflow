@@ -133,7 +133,8 @@ text reaches a prompt only through `promptdata.wrap()`** (*`parsers.py`*, #602).
 Quiz's answers close in meaning are the fifth call (*`answer_verdicts`*, #612): one per
 round, after every free check. **The recap
 happens only when asked** (#495). With no `ANTHROPIC_API_KEY` a paid activity is
-not reachable at all.
+not reachable at all, nor with `PAID_PAUSED=1` (#663): every path asks
+`billing.claude_available()`, and Mykola `billing.paused()`.
 
 **Translators and dictionaries** (*`parsers.py`*). `TRANSLATORS` is the one
 declaration (#353); fetchers are held **by name** and resolved at call time, so

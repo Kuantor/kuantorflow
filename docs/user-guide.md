@@ -410,6 +410,10 @@ When you are turned down, the wording tells you which limit it was:
 
 An administrator can change any of these, and setting one to zero turns it off.
 
+### When the AI features are paused
+
+Sometimes the administrator pauses everything that uses Claude for a while, for maintenance. A yellow banner at the top of every page says so while it lasts. Mykola's chat is gone, and *Generate a text* and *Build a topic from an idea* are not on the page. A word lookup still makes a card, with its English explanation and examples but no translations — look the word up again after the pause and they are filled in. In the Quiz, an answer is right only if it matches one of the card's translations, because answers close in meaning are not checked. Your cards, the deck and the other games work exactly as usual, and the banner disappears on its own when the pause ends.
+
 ## Privacy: what the site keeps
 
 This is the whole picture, in plain words: what KuantorFlow keeps about you, who can read it, what is sent to other services, and how to delete it.
