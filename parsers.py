@@ -22,6 +22,17 @@ from bs4 import BeautifulSoup
 import applog
 import promptdata
 
+class LearnerError(ValueError):
+    """A failure whose message is written for the learner (#664).
+
+    The home page's lookup and upload show `str()` of this and nothing else.
+    Every other exception there becomes one plain sentence and goes to the
+    log, because its text was written for a developer -- a provider's status
+    code and request id, or a database error naming its host. A `ValueError`
+    so that every caller that already catches those keeps working.
+    """
+
+
 REVERSO_URL = "https://context.reverso.net/translation/english-{lang}/{word}"
 REVERSO_LANGS = {"ukr": "ukrainian", "rus": "russian"}
 DEFINITION_URL = "https://dictionary.reverso.net/english-definition/{word}"
@@ -730,15 +741,26 @@ def _claude_dictionary(word, target):
         "articles and no 'to' before a verb.\n\n"
         f"{promptdata.rule('word')}"
     )
-    client = anthropic.Anthropic()
-    with applog.Timer() as timer:
-        message = client.messages.create(
-            model=TRANSLATE_MODEL,
-            max_tokens=TRANSLATE_MAX_TOKENS,
-            messages=[{"role": "user", "content": prompt}],
-            output_config={"format": {"type": "json_schema",
-                                      "schema": TRANSLATE_SCHEMA}},
-        )
+    # #664. Any failure of the call itself is this provider failing, and
+    # `lookup_word()` moves on from a provider that fails -- but only for the
+    # exception types it lists, which are the scraped providers' types.
+    # Anthropic's `APIError` is none of them, so a revoked key escaped the
+    # lookup and its text reached the page. Re-raised as `RuntimeError`, which
+    # the loop does catch, rather than widening the loop to `Exception`: there
+    # that would also swallow a plain bug in any provider's parsing code.
+    # The original stays chained, and its text in the message, for the log.
+    try:
+        client = anthropic.Anthropic()
+        with applog.Timer() as timer:
+            message = client.messages.create(
+                model=TRANSLATE_MODEL,
+                max_tokens=TRANSLATE_MAX_TOKENS,
+                messages=[{"role": "user", "content": prompt}],
+                output_config={"format": {"type": "json_schema",
+                                          "schema": TRANSLATE_SCHEMA}},
+            )
+    except Exception as error:
+        raise RuntimeError(f"Claude did not answer: {error}") from error
     applog.model_usage(applog.USAGE_TRANSLATE, TRANSLATE_MODEL, message,
                        timer.ms)
     text = next((b.text for b in message.content if b.type == "text"), "")
@@ -1634,7 +1656,7 @@ def lookup_word(word, topic=None, translator="google", explanatory_dictionary="o
         # "No translations found for 'scholar'" reads as "that word does not
         # exist", and it sent #348's investigation at the wrong provider.
         applog.lookup_failed(word, "no translations and no definitions")
-        raise ValueError(
+        raise LearnerError(
             f"Could not look up '{word}': no translation service answered, "
             f"and {dictionary} has no entry for it either.")
 
@@ -1705,7 +1727,7 @@ def parse_reverso_word(word, topic=None):
         cards.pop("other", None)
 
     if not cards:
-        raise ValueError(f"No Reverso results found for '{word}'")
+        raise LearnerError(f"No Reverso results found for '{word}'")
 
     try:
         definitions = _fetch_definitions(word)
@@ -1766,7 +1788,7 @@ def _mht_soup(data):
             html = part.get_content()
             break
     if html is None:
-        raise ValueError("No HTML content found in the MHT file")
+        raise LearnerError("No HTML content found in the MHT file")
     return BeautifulSoup(html, "lxml")
 
 
@@ -2313,5 +2335,15 @@ def parse_notes_preview(filename, data, topic=None):
     extension = os.path.splitext(filename or "")[1].lower()
     parser = NOTES_PARSERS.get(extension)
     if parser is None:
-        raise ValueError(f"Unsupported notes format: {extension or filename}")
-    return parser(data, topic=topic)
+        raise LearnerError(f"Unsupported notes format: {extension or filename}")
+    try:
+        return parser(data, topic=topic)
+    except LearnerError:
+        raise
+    except (zipfile.BadZipFile, ET.ParseError, UnicodeDecodeError) as error:
+        # A damaged or mislabelled file (#664). Its own text -- "File is not a
+        # zip file" -- is the library's, and "please try again" would be wrong:
+        # the same file fails the same way.
+        raise LearnerError(
+            f"That file could not be read as {extension}. Please check it "
+            "opens, save it again and upload the new copy.") from error

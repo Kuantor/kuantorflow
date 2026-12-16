@@ -39,6 +39,7 @@ from flask import (
 
 import applog
 import aspects
+import billing
 import icons
 import parsers
 import topicgen
@@ -548,8 +549,19 @@ def index():
                         proposed = entries
                         proposed_topic = topic
 
+        except parsers.LearnerError as e:
+            # Written for the reader: "Unsupported notes format", "Could not
+            # look up 'x': no translation service answered…" (#664).
+            message = str(e)
         except Exception as e:
-            message = f"Error: {e}"
+            # Everything else was written for a developer -- a provider's
+            # status code and request id, or a database error naming its
+            # host -- so it goes to the log and the learner gets a sentence
+            # (#664). `failure_notice()` still names who to tell when the
+            # credit or the key is the cause, since trying again cannot help.
+            app.logger.exception("The lookup or upload failed")
+            message = billing.failure_notice(
+                e, "That could not be done just now. Please try again.")
 
     if proposed:
         # #377. Here rather than in either branch above: both the word lookup

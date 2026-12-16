@@ -1,4 +1,4 @@
-"""What the app says when a paid call stops working (#99).
+"""What the app says when a paid call stops working (#99, #664).
 
 The failure this exists for is **silence**. Every paid path here already
 catches its own exception, logs it in full and shows the learner one calm
@@ -70,11 +70,51 @@ def credit_notice():
             f"email {SUPPORT_EMAIL} and it will be sorted out.")
 
 
+# #664. The other failure that trying again cannot fix: the key itself is
+# refused -- revoked, rotated away, or never valid. Anthropic answers 401 for a
+# bad key and 403 for a key without permission, and both say so in the text.
+KEY_STATUSES = (401, 403)
+KEY_PHRASES = ("authentication_error", "invalid x-api-key", "permission_error")
+
+
+def key_rejected(error):
+    """Whether Anthropic refused the key rather than the request (#664).
+
+    By status code where the exception carries one (the SDK's
+    `APIStatusError.status_code`), and by text otherwise, for the reason the
+    module docstring gives: no import of `anthropic`, which an install
+    without Mykola does not have.
+    """
+    if not error:
+        return False
+    if getattr(error, "status_code", None) in KEY_STATUSES:
+        return True
+    text = str(error).casefold()
+    return any(phrase in text for phrase in KEY_PHRASES)
+
+
+def key_notice():
+    """The sentence a learner sees when the key is refused (#664).
+
+    `credit_notice()`'s shape, for its reason: the reader cannot fix it, and
+    waiting will not either. It does not say *key* -- that is the admin's word,
+    and a learner told about an API key can only wonder whether it is theirs.
+    """
+    return ("This part of the site runs on Claude, and it cannot reach Claude "
+            "just now. Trying again will not help until that is fixed — please "
+            f"email {SUPPORT_EMAIL} and it will be sorted out.")
+
+
 def failure_notice(error, generic=GENERIC_NOTICE):
-    """`credit_notice()` when the money is the problem, `generic` otherwise.
+    """`credit_notice()` when the money is the problem, `key_notice()` when the
+    key is (#664), and `generic` otherwise.
 
     The caller keeps its own wording for everything else: "the text could not
     be written" and "that topic could not be proposed" say which feature failed,
     which one sentence here could not.
     """
-    return credit_notice() if out_of_credit(error) else generic
+    if out_of_credit(error):
+        return credit_notice()
+    if key_rejected(error):
+        return key_notice()
+    return generic
