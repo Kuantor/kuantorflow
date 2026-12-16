@@ -589,6 +589,11 @@
            button, since dismissing it would not lift the block; it is gone on
            the first page after an unblock, the block being read live. #}
         {% if is_blocked %}<div class="banner error blocked-banner" role="status">{{ blocked_notice }}</div>{% endif %}
+        {# #663. While the admin has paused the paid features, every page says
+           so and names them, so a missing panel or widget reads as a pause and
+           not as a bug. No close button, for the blocked banner's reason: it
+           goes on the first page after the switch is turned off. #}
+        {% if paid_paused %}<div class="banner paused-banner" role="status">{{ paused_notice }}</div>{% endif %}
         {% for text, topic in get_flashed_messages() %}
             <div class="banner confirmation">
                 {{ text }}

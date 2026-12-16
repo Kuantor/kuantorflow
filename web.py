@@ -40,6 +40,7 @@ from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import applog
+import billing
 import settings_store
 import utils
 
@@ -609,8 +610,12 @@ def _generation_available():
     `.env` (see AI_AGENT_PATH above), and that import happens after this
     module's constants would have been evaluated. A module-level constant would
     therefore read None on a perfectly working deployment.
+
+    Since #663 it is `billing.claude_available()`: a key **and** no pause, so
+    `PAID_PAUSED=1` hides the reader's and the topic builder's panels and
+    refuses their routes exactly as a missing key does.
     """
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    return billing.claude_available()
 
 
 # --- #388: what a word lookup may spend -----------------------------------

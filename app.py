@@ -29,6 +29,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 from markupsafe import Markup
 
 import applog
+import billing
 import games
 import notify
 import recall
@@ -544,6 +545,10 @@ def inject_auth():
         # offer them a sign-in link; the Settings popup names the admin.
         "is_blocked": web.is_blocked(),
         "blocked_notice": web.blocked_notice() if web.is_blocked() else None,
+        # #663: the admin's switch, read per request, and the sentence the
+        # banner and Mykola's refusal share.
+        "paid_paused": billing.paused(),
+        "paused_notice": billing.paused_notice(),
     }
 
 

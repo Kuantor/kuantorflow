@@ -20,6 +20,7 @@ import requests
 from bs4 import BeautifulSoup
 
 import applog
+import billing
 import promptdata
 
 class LearnerError(ValueError):
@@ -940,9 +941,18 @@ def available_translators():
     same rule `_generation_available()` follows for #237, and it is what lets a
     key be added without a code change and a test set one without reloading a
     module.
+
+    Claude is also withdrawn while the paid features are paused (#663), which
+    leaves a lookup to #349's dictionary-only card and its notice -- the answer
+    #664 gives for a Claude that fails.
     """
-    return tuple(t for t in TRANSLATORS
-                 if os.environ.get(t.key_env, "").strip())
+    return tuple(t for t in TRANSLATORS if _configured(t))
+
+
+def _configured(translator):
+    if translator.key_env == "ANTHROPIC_API_KEY":
+        return billing.claude_available()
+    return bool(os.environ.get(translator.key_env, "").strip())
 
 
 def translator(slug):
@@ -1990,6 +2000,10 @@ def _split_glued_translations(strings):
     fallback = {s: [s] for s in strings}
     if not strings:
         return {}
+    # No key, or paused (#663): the fallback without a call that could only
+    # fail, or should not be made.
+    if not billing.claude_available():
+        return fallback
     try:
         import anthropic
         client = anthropic.Anthropic()

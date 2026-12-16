@@ -810,6 +810,18 @@ def chat_message_too_long(chars, limit, user=None):
            limit=limit, user=_user(user))
 
 
+def paused(feature, user=None):
+    """A paid feature refused because the admin paused them all (#663).
+
+    A `PAUSED` line in the log of the thing refused (#448), so a pause shows as
+    a pause and not as silence. Only the requests that get past the hidden UI
+    reach this -- a page loaded before the pause, or one made by hand -- so
+    the lines are few, and each one is a person who tried.
+    """
+    log = MYKOLA if feature == "chat" else CARDS
+    _write(log, "PAUSED", feature=feature, user=_user(user))
+
+
 def chat_failed(error, stream, user=None):
     """A chat answer that failed at the model, or anywhere after it (#664).
 

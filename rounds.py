@@ -39,11 +39,10 @@ from flask import (
     url_for,
 )
 
-import os
-
 import answercheck
 import applog
 import aspects
+import billing
 import games
 import parsers
 import progress
@@ -131,7 +130,7 @@ def _close_verdicts(cards, field, lang, partners):
         stored = {}
     out = {cid: stored[key] for cid, key in keys.items() if key in stored}
     ask = [(card, given) for card, given in pending if card["id"] not in out]
-    if not ask or not os.environ.get("ANTHROPIC_API_KEY"):
+    if not ask or not billing.claude_available():   # no key, or paused (#663)
         return out
     try:
         allowed, scope, used = utils.claim_answer_check(

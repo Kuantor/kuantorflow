@@ -118,3 +118,53 @@ def failure_notice(error, generic=GENERIC_NOTICE):
     if key_rejected(error):
         return key_notice()
     return generic
+
+
+# --- #663: the switch that pauses every paid feature ------------------------
+#
+# A line in `kuantorflow/.env` and a reload, not an admin toggle (Anton's
+# decision on #663, 16 Dec 2026): no stored state, no route, nothing for
+# `SECRET_KEY` to protect, and nothing to deploy. Removing the key used to be
+# the only lever, and it lived in two `.env` files and left Mykola on the page.
+#
+# Here rather than in `web` because `parsers` asks it too, and `parsers` sits
+# below `web` in the import order; this module imports nothing of the app's.
+
+PAUSE_SWITCH = "PAID_PAUSED"
+_ON = ("1", "true", "yes", "on")
+
+
+def paused():
+    """Whether the admin has paused every paid feature (#663).
+
+    Read at **request time**, never bound at import -- the rule
+    `web._generation_available()` gives, and what lets a test flip it.
+    `PAID_PAUSED=0` is how the runbook says to resume, so only the usual
+    truthy spellings count.
+    """
+    return os.environ.get(PAUSE_SWITCH, "").strip().casefold() in _ON
+
+
+def claude_available():
+    """Whether a call to Claude may be made at all: a key, and no pause (#663).
+
+    The one question every paid path asks -- the translator list, the
+    glued-translation split, the Quiz's verdict call, and through
+    `web._generation_available()` the reader and the topic builder. Mykola
+    asks `paused()` instead, because his availability is the agent's import,
+    not the key (`chat.MYKOLA_AVAILABLE`). An empty key counts as none.
+    """
+    return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()) and not paused()
+
+
+def paused_notice():
+    """The banner on every page while paused, and Mykola's refusal (#663).
+
+    It names what is off rather than saying "everything else works", because
+    not everything else does: the Quiz still runs, but without its check of
+    answers close in meaning.
+    """
+    return ("AI features are paused for maintenance: Mykola's chat, Generate a "
+            "text, the topic builder and translations in word lookup. In the "
+            "Quiz, answers close in meaning are not checked for now. Your "
+            "cards, the deck and the other games work as usual.")

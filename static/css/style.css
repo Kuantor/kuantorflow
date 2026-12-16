@@ -440,6 +440,17 @@ a.button-link { display: inline-block; text-decoration: none;
    two lines, 70px, at the full banner's size). It is there on every page for
    as long as the block lasts, so it should inform without crowding. */
 .blocked-banner { padding: 0.55rem 0.9rem; font-size: 0.9rem; }
+/* #663. The admin's pause of the paid features, on every page while it lasts.
+   The blocked banner's compact size, for its reason, but in the site's yellow
+   rather than red: nothing is wrong and nobody did anything, a part of the
+   site is simply resting. */
+.paused-banner {
+    padding: 0.55rem 0.9rem;
+    font-size: 0.9rem;
+    background: #fff8e1;
+    border: 1px solid var(--yellow);
+    color: var(--ink);
+}
 
 /* Flashcards */
 
