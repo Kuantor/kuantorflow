@@ -47,6 +47,7 @@ from flask import (
 from jinja2 import ChoiceLoader, Environment, FileSystemLoader
 
 import applog
+import billing
 import cards
 import utils
 import web
@@ -73,7 +74,7 @@ if AI_AGENT_PATH not in sys.path:
 try:
     # Importing pulls in the agent's own .env (ANTHROPIC_API_KEY) and knowledge
     # base module. If the repo or its deps are missing, Mykola is simply disabled.
-    from agent import MykolaAgent, api_error_response
+    from agent import MykolaAgent
     MYKOLA_AVAILABLE = True
 except Exception as _agent_import_error:  # pragma: no cover - deployment-dependent
     MYKOLA_AVAILABLE = False
@@ -302,13 +303,9 @@ def _handle_mykola_chat_request():
         _append_chat_log(chat_id, question, result.get("response", ""))
         result["chat_id"] = chat_id
         return jsonify(result)
-    except Exception as e:  # format Anthropic errors nicely, log the rest
-        import anthropic
-        if isinstance(e, anthropic.APIError):
-            body, status = api_error_response(e)
-            return jsonify(body), status
-        app.logger.exception("Mykola chat failed")
-        return jsonify({"error": "Internal server error. Please try again later."}), 500
+    except Exception as e:
+        body, status = _chat_failure(e, stream=False)
+        return jsonify(body), status
 
 
 def _new_chat_id() -> str:
@@ -813,6 +810,33 @@ def inject_mykola():
     }
 
 
+CHAT_FAILED = "Mykola could not answer just now. Please try again."
+
+
+def _chat_failure(error, stream):
+    """(body, status) for a chat answer that failed, in the learner's words (#664).
+
+    Shared by the JSON route and the stream, which used to map errors
+    separately and in two ways that leaked. `ai_agent`'s `api_error_response()`
+    is written for someone running the agent on their own machine, so it told
+    the learner to "set your key in the ai_agent .env" and passed a 400's text
+    through verbatim. It stays right for that use; this app no longer calls it.
+
+    Nothing here imports `anthropic`: `billing` reads the status code and the
+    text, so the same code runs on a server without Mykola's dependencies,
+    which is where the old guarded import came from. Every failure is logged
+    twice, for two readers: one `CHAT-FAILED` line in `mykola.log` to count
+    them, and the traceback in the web server's error log to debug one.
+    """
+    applog.chat_failed(error, stream, user=web._current_email())
+    app.logger.exception("Mykola chat failed")
+    if billing.out_of_credit(error):
+        return {"error": billing.credit_notice()}, 402
+    if billing.key_rejected(error):
+        return {"error": billing.key_notice()}, 503
+    return {"error": CHAT_FAILED}, 500
+
+
 @app.route("/mykola/chat", methods=["POST"])
 def mykola_chat():
     """
@@ -872,22 +896,7 @@ def mykola_chat_stream():
                 _append_chat_log(chat_id, question, data.get("response", ""))
                 yield web._sse(dict(data, type="done", chat_id=chat_id))
         except Exception as e:
-            # Guarded, unlike the JSON path's plain import: this runs inside
-            # the generator, so an ImportError here would replace the error
-            # message with a broken stream — the one moment the learner most
-            # needs a sentence they can read. Mykola is optional, and a server
-            # without the anthropic package is a server where that import is
-            # exactly the thing that fails.
-            try:
-                import anthropic
-                api_error = isinstance(e, anthropic.APIError)
-            except Exception:
-                api_error = False
-            if api_error:
-                body, _status = api_error_response(e)
-            else:
-                app.logger.exception("Mykola chat stream failed")
-                body = {"error": "Internal server error. Please try again later."}
+            body, _status = _chat_failure(e, stream=True)
             yield web._sse(dict(body, type="error"))
 
     return Response(

@@ -810,6 +810,20 @@ def chat_message_too_long(chars, limit, user=None):
            limit=limit, user=_user(user))
 
 
+def chat_failed(error, stream, user=None):
+    """A chat answer that failed at the model, or anywhere after it (#664).
+
+    Before this, an API error in the chat was logged nowhere: the reply was
+    mapped to a sentence for the widget, and only the *other* failures reached
+    `app.logger`. A revoked key then left no trace but a 200 in
+    `requests.log`. The error's text is the admin's, and this is where it
+    belongs -- the learner gets `billing`'s sentence instead.
+    """
+    _write(MYKOLA, "CHAT-FAILED", stream="yes" if stream else "no",
+           status=getattr(error, "status_code", None),
+           error=f"{type(error).__name__}: {error}", user=_user(user))
+
+
 def lookup_finished(word, cards, elapsed_ms):
     _write(DICT, "RESULT", word=word, cards=cards, ms=elapsed_ms)
 
