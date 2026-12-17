@@ -43,7 +43,7 @@ because `_identity_token()` (#170) is a salted digest of it and the widget
 compares that against `localStorage`. Both are one-time and neither needs a
 migration.
 
-**`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`** (#412). It used to be read
+**`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`, and only there** (#412, #667). It used to be read
 from `ai_agent/.env`, which worked only because importing the agent loads that
 file — so the word lookup, #237's generated text and #406's topic builder all
 depended on a repo none of them uses, and a failed agent import took all three
@@ -58,21 +58,20 @@ to be lines in one file, and they no longer are. Measured both ways: with both f
 only the agent's set, that one still is — so adding it here breaks nothing and
 removing it restores the old behaviour exactly.
 
-Keep the two **in step**: the agent also runs standalone and reads its own
-`.env`, so the key is deliberately duplicated rather than moved, and rotating it
-means rotating **both files** or the app and Mykola quietly end up on different
-keys.
+**No copy in `ai_agent/.env`, since 17 Dec 2026** (#667). The key used to be
+copied there too, so that the agent could also run standalone (`python
+agent.py`, `flask_app.py`), and a rotation meant both files. Nobody runs it
+standalone, and after the 15 Dec leak the rule became one key per place and one
+file per key: `kf-pythonanywhere` in PythonAnywhere's `kuantorflow/.env`,
+`kf-local` in the development machine's.
 
-That last point is sharper than it looks, because **Mykola inside the web app
-reads the same environment variable the app does** — `agent.py` builds
-`anthropic.Anthropic()` with no explicit key, exactly as `textgen.py` and
-`topicgen.py` do, and one process has one `os.environ`. So once the key is set
-here it is the one Mykola uses *in the app*, since it is already set before his
-`load_dotenv` runs. Standalone Mykola — `python agent.py`, `flask_app.py` — never
-imports this repo and keeps reading `ai_agent/.env`. Identical keys make that
-distinction invisible, which is the point of copying rather than inventing a
-second one; **different** keys would have the same companion billing two
-accounts depending on how he was started, with nothing anywhere saying so.
+One file is enough because **Mykola inside the web app reads the same
+environment variable the app does**: `agent.py` builds `anthropic.Anthropic()`
+with no explicit key, exactly as `textgen.py` and `topicgen.py` do, and one
+process has one `os.environ`. The lookup, the reader, the topic builder, the
+Quiz's verdicts and Mykola all use this one key, and Telegram Mykola (#654), a
+route in the same app, will too. A standalone run would now need a key of its
+own in `ai_agent/.env`, named for that use in the Console.
 
 **Pausing every paid feature: `PAID_PAUSED=1`** (#663). One line in
 `kuantorflow/.env`, then **Reload** on the Web tab. No deploy, no schema step,
@@ -90,9 +89,8 @@ and the key stays where it is. While it is on:
 
 To resume, delete the line or set it to `0`, and **Reload** again. Only
 `kuantorflow/.env` holds it: the app does the checking, and Mykola is reached
-through the app. Removing the key still works as a lever, but it has to come
-out of **both** `.env` files and it leaves Mykola on the page, failing every
-message. The switch exists so that nobody has to do that.
+through the app. Removing the key still works as a lever, but it leaves Mykola
+on the page, failing every message. The switch exists so that nobody has to do that.
 
 ```bash
 # On PythonAnywhere: pause, then reload the web app from the Web tab
