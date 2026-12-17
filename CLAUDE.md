@@ -249,9 +249,9 @@ Three facts that matter on every deploy:
 
 - **`SECRET_KEY` is required**, and the app refuses to start without it
   (#445). Changing it signs everyone out once.
-- **`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`** (#412). The agent
-  keeps a copy in `ai_agent/.env` for standalone use, so rotating it means
-  rotating **both files**.
+- **`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`, and only there**
+  (#412, #667). Mykola runs inside the app and reads the same variable, so
+  `ai_agent/.env` holds no copy and a rotation is one file and a Reload.
 - **Reverso and Merriam-Webster are blocked from PythonAnywhere**;
   `en.wiktionary.org` and Oxford are reachable.
 

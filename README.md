@@ -137,8 +137,9 @@ the schema, a script or a key. The standing steps:
    `apply_schema.py`.
 4. Reload the web app.
 
-`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`; `ai_agent/.env` keeps a
-copy for running the agent on its own, so rotating the key means both files.
+`ANTHROPIC_API_KEY` belongs in `kuantorflow/.env`, and only there (#667):
+Mykola runs inside the app and reads the same variable, so rotating the key is
+one file and a Reload.
 
 ---
 
