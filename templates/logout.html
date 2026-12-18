@@ -4,7 +4,8 @@
 
 {#
    What GET /logout answers since #647. Signing out is a POST, with the CSRF
-   token, so another site cannot sign a learner out with an image tag. This
+   token, so another site cannot sign a learner out by sending them here with
+   a link or a redirect (SameSite=Lax still sends the cookie on that). This
    page keeps an old bookmark or a typed address working: one button.
 #}
 {% block content %}

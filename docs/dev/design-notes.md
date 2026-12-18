@@ -774,8 +774,9 @@ depends on the browser and does nothing for a GET that changes state, and
 - **`web.CSRF_EXEMPT` names the exceptions, each with its reason**. Today the
   only one is `visit_ping`, because `sendBeacon` cannot set a header. A route
   not named there is checked, so a new route is protected by default.
-- `/logout` is a POST. Its GET answers with a *Sign out* button, so a hidden
-  image on another site cannot sign a learner out and old bookmarks still
+- `/logout` is a POST. Its GET answers with a *Sign out* button, so a link
+  or a redirect from another site cannot sign a learner out — `SameSite=Lax`
+  still sends the cookie on a top-level navigation — and old bookmarks still
   lead somewhere.
 
 By hand rather than Flask-WTF, because it is one check and two helpers. The

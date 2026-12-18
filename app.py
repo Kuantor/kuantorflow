@@ -494,9 +494,11 @@ def logout():
     """Sign out: drop the session identity and return to anonymous browsing.
 
     **A POST** (#647), so it carries the CSRF token like every other change.
-    As a GET, any other site could sign a learner out with a hidden
-    `<img src=".../logout">`. The GET now answers with a page holding a *Sign
-    out* button, so an old bookmark still leads somewhere.
+    As a GET, any other site could sign a learner out with a link or a
+    redirect to it: `SameSite=Lax` keeps the cookie off another site's images
+    and forms, but still sends it on a top-level navigation. The GET now
+    answers with a page holding a *Sign out* button, so an old bookmark still
+    leads somewhere.
     """
     if request.method == "GET":
         return render_template("logout.html")
