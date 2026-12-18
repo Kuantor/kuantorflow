@@ -945,8 +945,8 @@ def mykola_recap():
     Two callers, told apart by `requested` in the JSON body:
 
     * **The *Recap our last chats* button** sends `requested: true` and gets
-      the recap: a call to the agent's model, which is `claude-opus-5` and the
-      most expensive thing this app does (#456). It claims the recap ceiling,
+      the recap: a call to the agent's model (`claude-sonnet-5-5` since
+      ai_agent#99), the most expensive kind of call this app makes (#456). It claims the recap ceiling,
       and when there is nothing to give it answers `notice` -- a fixed
       sentence the widget shows -- rather than silence, because somebody is
       waiting on a button they pressed.

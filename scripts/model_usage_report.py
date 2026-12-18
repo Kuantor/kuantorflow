@@ -12,8 +12,10 @@ model). Two sources:
   the word lookup's translator, the generated text, the topic builder and the
   notes splitter, each with its model;
 * `mykola.log` -- ai_agent's usage line for every call Mykola makes (the chat
-  and the recap). Those lines name no model, so they are reported under
-  `mykola` and the model `--mykola-model` (default `agent`).
+  and the recap), reported under `mykola`. Since ai_agent#99 each line
+  names its model (`model=`, as the API reported it); older lines name none
+  and are reported under `--mykola-model` (default `agent`; they were all
+  `claude-opus-5`).
 
 Rotated files (`model_usage.log.2026-10-07`, ...) are read too.
 
@@ -58,7 +60,8 @@ def parse_line(line, mykola_model="agent"):
     if rest.startswith("MODEL-USAGE "):
         feature, model = fields.get("feature"), fields.get("model")
     elif rest.startswith("in=") and "out" in fields:
-        feature, model = "mykola", mykola_model      # ai_agent's usage line
+        # ai_agent's usage line; `model=` since ai_agent#99, none before.
+        feature, model = "mykola", fields.get("model") or mykola_model
     else:
         return None
     record = {"day": day, "feature": feature or "?", "model": model or "?"}
