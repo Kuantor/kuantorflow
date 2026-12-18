@@ -59,6 +59,7 @@ a temp directory so it never writes into a real checkout).
 
 import logging
 import os
+import threading
 import time
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
@@ -91,12 +92,24 @@ USAGE_FEATURES = (USAGE_TRANSLATE, USAGE_GENERATE, USAGE_TOPIC, USAGE_SPLIT,
 
 _configured = {}  # logger name -> the directory it is currently writing to
 
+# Held while a logger is (re)configured (#672). The local server is threaded,
+# and a page load sends several requests at once, so after a start or a reload
+# several threads reached the `_configured` check together, each saw "not
+# configured" and each added a handler -- and every line was written that many
+# times for the life of the process. The check is repeated under the lock; the
+# one outside it keeps the configured case, every other call, lock-free.
+_configure_lock = threading.Lock()
+
 
 def _logger(name):
     """The rotating logger for one log file, configured on first use."""
     directory = Path(LOGS_DIR)
     logger = logging.getLogger(f"kuantorflow.{name}")
-    if _configured.get(name) != str(directory):
+    if _configured.get(name) == str(directory):
+        return logger
+    with _configure_lock:
+        if _configured.get(name) == str(directory):
+            return logger
         for handler in list(logger.handlers):
             logger.removeHandler(handler)
             handler.close()

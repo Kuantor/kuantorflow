@@ -325,6 +325,14 @@ so `grep rid=<id> logs/*.log` is one request's whole story. Static files are
 not logged. A streamed response's line (`streamed=yes`) is written when the
 stream starts, so its `ms` and `db` stop there. A request that raises is still
 logged, as a 500, by the teardown hook. The guide's privacy section names it.
+**A logger is configured under a lock** (#672). The local server is threaded
+and a page load sends several requests at once, so after a start or a reload
+several threads passed `_logger()`'s `_configured` check together and each
+added a handler: every `requests.log` line was written four or five times for
+the life of the process. The check is repeated inside the lock, so a thread
+that waited finds the logger built rather than rebuilding it and closing the
+handler under a writer. The suite's requests come one at a time, which is why
+`test_request_log.py` stayed green; `test_applog_one_handler.py` races them.
 **`model_usage.log` is what the AI bill is added up from** (#562). Every log
 recorded *that* a paid call happened, but only Mykola's lines (ai_agent's
 `mykola.usage`, in `mykola.log`) said what it used, so the four calls this repo
