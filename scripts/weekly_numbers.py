@@ -42,6 +42,8 @@ import utils
 
 LINE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) (\S+)(.*)$")
 FIELD = re.compile(r"(\w+)=('(?:[^'\\]|\\.)*'|\S+)")
+# Mykola's usage lines name their model since ai_agent#99 (Sonnet 5.5); this
+# is only what the older lines, which name none, are reported under.
 MYKOLA_MODEL = "claude-opus-5"
 
 

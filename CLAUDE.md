@@ -126,8 +126,8 @@ check-in; `/visit/ping` claims nothing and writes no request line.
 ceilings*). Every paid call claims its ceiling **after every free refusal and
 immediately before the call**; claims are all or nothing (`utils.claim_action()`,
 `claim_pools()`), three pools per action, and every `*_ANON_DAILY` stays well
-below its `*_ALL_DAILY`. Mykola answers on Opus, everything this repo calls on
-Haiku, so the chat ceilings are the tight ones. One chat message is capped at
+below its `*_ALL_DAILY`. Mykola answers on Sonnet 5.5 (ai_agent#99), everything this
+repo calls on Haiku, so the chat ceilings are the tight ones. One chat message is capped at
 `web.MAX_CHAT_MESSAGE_CHARS`, checked before either quota (#564). **Visitor
 text reaches a prompt only through `promptdata.wrap()`** (*`parsers.py`*, #602). The
 Quiz's answers close in meaning are the fifth call (*`answer_verdicts`*, #612): one per

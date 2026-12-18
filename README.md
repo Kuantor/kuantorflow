@@ -77,7 +77,7 @@ dictionaries), `games.py` (the one declaration of every activity),
 `aspects.py`, `promptdata.py`, `applog.py`, `notify.py`, `billing.py` and
 `settings_store.py`.
 
-Every paid model call here uses Claude Haiku; Mykola answers on Claude Opus.
+Every paid model call here uses Claude Haiku; Mykola answers on Claude Sonnet 5.5 (ai_agent#99).
 
 ---
 

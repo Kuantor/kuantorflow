@@ -798,14 +798,17 @@ they do spend it — what stops them emptying it is that their own ceiling is
 smaller, and once reached the shared row stops advancing with them. Set the
 two equal and the bug is back in a new hat, which is why every
 `*_ANON_DAILY` here is well below its `*_ALL_DAILY`.
-**The numbers are cost-weighted, not uniform.** `ai_agent` answers with
-`claude-opus-5`; every call this repo makes itself uses Haiku. One chat
-message therefore costs roughly **thirty times** one generated text, so the
+**The numbers are cost-weighted, not uniform.** `ai_agent` answered with
+`claude-opus-5` when these were set; every call this repo makes itself uses
+Haiku. One chat message therefore cost roughly **thirty times** one generated
+text (about ten times since ai_agent#99 moved Mykola to `claude-sonnet-5-5`), so the
 chat ceilings are the tight ones and `GENERATION_DAILY_LIMIT` can be
 comfortable. `CHAT_ALL_DAILY` is the single number bounding this app's bill.
 At the current defaults, every pool emptied every day comes to roughly
 $8/day, and **about 70% of that is the two Opus paths** — so the highest-
 leverage change available is not a ceiling at all, it is Mykola's model.
+ai_agent#99 (Dec 2026) made it: Sonnet 5.5 costs about 60% less per reply.
+The ceilings stay as they were until a week of Sonnet numbers says otherwise.
 `account_refusal()` covers the two account-only actions (the recap and the
 notes upload — neither is reachable without signing in); `chat_refusal()`
 covers all three chat pools and returns `_generation_refusal()`'s shape, so
@@ -838,14 +841,14 @@ and a streamed message does not cost two.
 `_int_env`, 0 to disable), checked in the same function **before** either
 quota, because a refusal for length is free and must not spend a message.
 The 1 MB request cap bounds the question and the history *together*, so
-until then one pasted message of close to a megabyte went to Opus counted as
+until then one pasted message of close to a megabyte went to the model counted as
 one message. Characters, not bytes, so Cyrillic gets the same allowance. The
 widget's `maxlength` comes from the same constant (`mykola_message_max`), so
 a learner meets the limit while typing; standalone Mykola has its own
 `agent.MAX_QUESTION_CHARS` at the same value.
 A refusal carries `sign_in_required: False` — they already signed in, so
 there is nothing to offer and the answer is tomorrow.
-**The recap happens only when asked** (#495). It is `claude-opus-5` over up
+**The recap happens only when asked** (#495). It is Mykola's model over up
 to 12,000 characters of past chats, and it used to fire by itself on every
 chat open and on every return after `restart_chat_interval` — the second
 path claiming no ceiling at all. Now `/mykola/recap` with `requested: true`

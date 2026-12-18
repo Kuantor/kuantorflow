@@ -216,7 +216,7 @@ MAX_MYKOLA_REQUEST_BYTES = 1024 * 1024
 
 # The longest single message to Mykola, in characters (#564). The request cap
 # above bounds the question *and* the history together, so on its own it let
-# one pasted message of close to a megabyte through -- sent to Opus and counted
+# one pasted message of close to a megabyte through -- sent to Mykola's model and counted
 # as a single message against ceilings that count messages, not tokens.
 # Characters rather than bytes, so a Ukrainian learner gets the same allowance
 # as an English one (a Cyrillic letter is two bytes in UTF-8). A tutor's
@@ -242,9 +242,9 @@ ANONYMOUS_MESSAGE_LIMIT = _int_env("ANONYMOUS_MESSAGE_LIMIT", 10)
 # own, which is the failure this ticket was filed for wearing a new hat.
 ANONYMOUS_DAILY_LIMIT = _int_env("ANONYMOUS_DAILY_LIMIT", 15)
 # Everybody's chat, per day -- the single number that bounds this app's bill
-# (#456). `ai_agent` answers with `claude-opus-5` where every call this repo
-# makes itself uses Haiku, so one message costs roughly thirty times one
-# generated text. At 40 that is a few dollars on the worst day anybody could
+# (#456). `ai_agent` answers with `claude-sonnet-5-5` (Opus until ai_agent#99)
+# where every call this repo makes itself uses Haiku, so one message costs
+# roughly ten times one generated text (thirty on Opus, when this was set). At 40 that is a few dollars on the worst day anybody could
 # arrange; the old ceilings allowed several hundred a month from one account.
 CHAT_ALL_DAILY = _int_env("CHAT_ALL_DAILY", 40)
 
@@ -943,9 +943,9 @@ def chat_refusal():
     All three pools in one claim: whoever is asking meets their own ceiling --
     their account's, or the anonymous one -- and then everybody's.
 
-    **This is the expensive path.** `ai_agent` answers with `claude-opus-5`
-    where every call this repo makes itself uses Haiku, so one message costs
-    roughly thirty times one generated text. `CHAT_ALL_DAILY` is therefore the
+    **This is the expensive path.** `ai_agent` answers with `claude-sonnet-5-5`
+    (Opus until ai_agent#99) where every call this repo makes itself uses
+    Haiku, so one message costs roughly ten times one generated text. `CHAT_ALL_DAILY` is therefore the
     single number bounding this app's bill, and the reason #456's ceilings are
     as low as they are.
 

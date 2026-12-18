@@ -400,9 +400,9 @@ def save_answer_verdicts(lang, rows):
 def claim_chat_message(user_id, user_limit, anon_limit, all_limit):
     """Count one Mykola message (#164, #447, #456).
 
-    **The expensive one.** `ai_agent` answers with `claude-opus-5`, where the
-    app's own calls all use Haiku, so one message costs roughly thirty times
-    one generated text. That ratio is why #456's ceilings are what they are:
+    **The expensive one.** `ai_agent` answers with `claude-sonnet-5-5` (Opus
+    until ai_agent#99), where the app's own calls all use Haiku, so one
+    message costs roughly ten times one generated text (thirty on Opus). That ratio is why #456's ceilings are what they are:
     the shared row here is the single number bounding this app's bill.
     """
     return claim_pools(_pools(CHAT, CHAT_ANON, CHAT_ALL, user_id,
