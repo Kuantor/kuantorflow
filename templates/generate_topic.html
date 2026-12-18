@@ -14,6 +14,7 @@
 {% else %}
 
 <form method="POST" class="panel" id="idea-form">
+    {{ csrf_field() }}
   <label for="idea">What should the topic be about?</label>
   <input type="text" id="idea" name="idea" required autocomplete="off"
          maxlength="{{ idea_max }}" value="{{ idea }}"
@@ -42,6 +43,7 @@
      at this point. #}
   <form method="POST" action="{{ url_for('start_topic_fill') }}"
         class="panel" id="approve">
+      {{ csrf_field() }}
     <h2>Check the list</h2>
 
     <label for="title">Topic name</label>

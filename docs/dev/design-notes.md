@@ -757,6 +757,31 @@ out.
 name one or the other, and the distinction they encoded — *inside the gate*
 versus *outside it* — is gone rather than inverted.
 
+**Every request that changes data carries a CSRF token** (#647). Before it,
+the session cookie's `SameSite=Lax` was the only defence: one layer, which
+depends on the browser and does nothing for a GET that changes state, and
+`/logout` was one. Now:
+
+- `web._check_csrf()` is one `before_request` for every POST, PUT, PATCH and
+  DELETE. It compares the session's token with `hmac.compare_digest`, refuses
+  with 400 (JSON for the fetch routes, a "reload the page" page otherwise),
+  and writes a `CSRF-REFUSED` line to `requests.log`.
+- The token arrives as an `X-CSRF-Token` header, added to every same-origin
+  `fetch` that changes something by `static/js/csrf.js`, which `base.html`
+  loads in `<head>` before any other script. Or it arrives as a hidden field
+  from `{{ csrf_field() }}`, which every POST form carries. Mykola's standalone
+  page renders in its own Jinja environment and is passed the token.
+- **`web.CSRF_EXEMPT` names the exceptions, each with its reason**. Today the
+  only one is `visit_ping`, because `sendBeacon` cannot set a header. A route
+  not named there is checked, so a new route is protected by default.
+- `/logout` is a POST. Its GET answers with a *Sign out* button, so a hidden
+  image on another site cannot sign a learner out and old bookmarks still
+  lead somewhere.
+
+By hand rather than Flask-WTF, because it is one check and two helpers. The
+suite's clients send the token by themselves (`conftest.CsrfClient`), and
+`csrf=False` turns it off where the check is the point.
+
 ## `robots.txt`
 
 **`robots.txt`** (#458) — a **real file**, `static/robots.txt`, hand-written

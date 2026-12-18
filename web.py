@@ -24,6 +24,7 @@ the ones #418 has not written yet.
 """
 
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -34,7 +35,8 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, g, request, session, url_for
+from flask import Flask, g, jsonify, request, session, url_for
+from markupsafe import Markup
 from flask.logging import default_handler
 from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -1143,6 +1145,86 @@ def _request_log_fallback(error=None):
             _log_request(500)
     except Exception:       # noqa: BLE001 - see the section comment
         pass
+
+
+# --- CSRF (#647) --------------------------------------------------------------
+# Every request that changes data carries the session's token, or is refused
+# here, before any view runs. Until #647 the only defence was the session
+# cookie's `SameSite=Lax`: one layer, which depends on the browser and does
+# nothing for a GET that changes state. By hand rather than Flask-WTF's
+# `CSRFProtect`: it is this one check and two helpers, and the app has no
+# other use for WTForms.
+#
+# The token reaches the server one of two ways: an `X-CSRF-Token` header,
+# which `static/js/csrf.js` adds to every `fetch` that changes something, and a
+# hidden `csrf_token` field, which `csrf_field()` puts in every POST form. It
+# lives in the Flask session (43 characters of a ~4 KB cookie) and is made once
+# per session, so a sign-out that clears the session also retires it: a page
+# left open across that answers 400 with "reload", which is the right answer.
+
+CSRF_SESSION_KEY = "csrf_token"
+CSRF_FIELD = "csrf_token"
+CSRF_HEADER = "X-CSRF-Token"
+CSRF_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+# The only routes that change something without a token, each with its reason.
+# A route not named here is checked, so a new one is protected by default.
+CSRF_EXEMPT = {
+    "visit_ping": "navigator.sendBeacon cannot set a header, and a ping claims "
+                  "nothing: it extends the caller's own visit row and no "
+                  "other (#598)",
+}
+
+CSRF_REFUSED_PAGE = (
+    "<!DOCTYPE html><meta charset=\"utf-8\"><title>Please reload</title>"
+    "<p>This page is out of date, so the change was not made. "
+    "<a href=\"\">Reload the page</a> and try again.</p>")
+CSRF_REFUSED_JSON = "This page is out of date. Please reload it and try again."
+
+
+def csrf_token():
+    """This session's token, made on first use."""
+    token = session.get(CSRF_SESSION_KEY)
+    if not isinstance(token, str) or not token:
+        token = secrets.token_urlsafe(32)
+        session[CSRF_SESSION_KEY] = token
+    return token
+
+
+def csrf_field():
+    """The hidden form field, for `{{ csrf_field() }}` inside every POST form."""
+    return Markup(f'<input type="hidden" name="{CSRF_FIELD}" value="{csrf_token()}">')
+
+
+@app.context_processor
+def inject_csrf():
+    return {"csrf_token": csrf_token, "csrf_field": csrf_field}
+
+
+def _wants_json():
+    """Whether a refusal should answer in JSON: the fetch routes do."""
+    path = request.path
+    return (request.is_json or path.endswith(".json")
+            or path.startswith(("/mykola/", "/api/"))
+            or request.accept_mimetypes.best == "application/json")
+
+
+@app.before_request
+def _check_csrf():
+    if (request.method not in CSRF_METHODS or request.endpoint is None
+            or request.endpoint in CSRF_EXEMPT):
+        return None     # nothing changes, no such route (404/405), or exempt
+    expected = session.get(CSRF_SESSION_KEY)
+    sent = request.headers.get(CSRF_HEADER) or request.form.get(CSRF_FIELD)
+    if (isinstance(expected, str) and expected and sent
+            and hmac.compare_digest(sent.encode(), expected.encode())):
+        return None
+    applog.csrf_refused(request.method, request.path, request.endpoint,
+                        "mismatch" if expected and sent else "missing",
+                        _current_user_id())
+    if _wants_json():
+        return jsonify({"error": CSRF_REFUSED_JSON}), 400
+    return CSRF_REFUSED_PAGE, 400, {"Content-Type": "text/html; charset=utf-8"}
 
 
 class _RequestIdFilter(logging.Filter):

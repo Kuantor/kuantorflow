@@ -10,6 +10,9 @@
     {% include "_preview_meta.html" %}
 
     <link rel="stylesheet" href="{{ static_url('css/style.css') }}">
+    {# CSRF (#647): the token, and the fetch wrapper that sends it. Before any other script. #}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="{{ static_url('js/csrf.js') }}"></script>
 </head>
 {# #268: the spoken-word speed, as a percentage, where speech.js can read it.
    On the document rather than fetched, because it is already in `settings`
@@ -464,6 +467,7 @@
             </ul>
             <form method="POST" action="{{ url_for('account_delete') }}"
                   id="delete-account-form">
+                {{ csrf_field() }}
                 <p>What should happen to the flashcards you added?</p>
                 <label class="delete-account-choice">
                     <input type="radio" name="cards" value="keep" checked>
@@ -520,6 +524,7 @@
                be cleared.</p>
             <form method="POST" action="{{ url_for('auth_reset') }}"
                   id="reset-auth-form" class="modal-actions">
+                {{ csrf_field() }}
                 <button type="submit" class="danger">Yes, reset</button>
                 <button type="button" class="secondary" id="reset-auth-no">No</button>
             </form>
@@ -1176,7 +1181,11 @@
         <div class="mykola-auth">
             {% if current_user %}
             <span class="mykola-auth-user" title="{{ current_user.email }}">👤 {{ current_user.name }}</span>
-            <a class="mykola-auth-link" href="{{ url_for('logout') }}">Sign out</a>
+            {# A form, not a link: signing out changes state, so it is a POST (#647). #}
+            <form class="mykola-auth-form" method="POST" action="{{ url_for('logout') }}">
+                {{ csrf_field() }}
+                <button type="submit" class="mykola-auth-link">Sign out</button>
+            </form>
             {% else %}
             <a class="mykola-auth-link" href="{{ url_for('login_google') }}">Sign in with Google</a>
             {% endif %}

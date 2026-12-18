@@ -43,6 +43,7 @@
         </noscript>
 
         <form method="POST">
+            {{ csrf_field() }}
             {% for question in questions %}
                 {% set q = loop.index %}
                 <div class="panel question rebuild" data-card="{{ question.id }}">

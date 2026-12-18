@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Sign out | KuantorFlow{% endblock %}
+
+{#
+   What GET /logout answers since #647. Signing out is a POST, with the CSRF
+   token, so another site cannot sign a learner out with an image tag. This
+   page keeps an old bookmark or a typed address working: one button.
+#}
+{% block content %}
+    <p class="crumbs"><a href="{{ url_for('index') }}">&larr; Home</a></p>
+    <h1 class="page-title">Sign out</h1>
+    <section class="panel">
+        {% if current_user %}
+        <p>You are signed in as {{ current_user.name }}.</p>
+        <form method="POST" action="{{ url_for('logout') }}">
+            {{ csrf_field() }}
+            <button type="submit">Sign out</button>
+        </form>
+        {% else %}
+        <p>You are not signed in.</p>
+        {% endif %}
+    </section>
+{% endblock %}

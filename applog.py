@@ -191,6 +191,20 @@ def request_served(method, path, endpoint, status, ms, db, user_id,
            streamed="yes" if streamed else None, rid=rid)
 
 
+def csrf_refused(method, path, endpoint, reason, user_id):
+    """A changing request refused for its CSRF token (#647), in requests.log.
+
+    The request that was refused, as `request_served` writes one, and why:
+    `missing` (no token sent, or no session to hold one) or `mismatch` (a token
+    that is not this session's). A run of them from one account is a page left
+    open across a sign-in; from nobody, somebody else's page trying. The account
+    id, never the email, for the reason `request_served` gives.
+    """
+    _write(REQUESTS, "CSRF-REFUSED", method=method, path=path,
+           endpoint=endpoint or "-", reason=reason,
+           user_id=user_id if user_id is not None else "anonymous")
+
+
 # --- model_usage.log --------------------------------------------------------
 
 def model_usage(feature, model, message, ms=None):
