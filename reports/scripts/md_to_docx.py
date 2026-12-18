@@ -42,15 +42,21 @@ LINK = re.compile(r"\[([^\]]+?)\]\(([^)]+?)\)")
 
 
 def parse_inline(text):
-    """Split text into runs: list of dicts {text, bold, italic, code, link}."""
+    """Split text into runs: list of dicts {text, bold, italic, code, link}.
+
+    Bold and italic text is parsed again inside, so a link in it is a link
+    (`**[#664](url): ...**`). Until then the whole span was one run and the
+    Markdown was printed as it stood -- ten times in one weekly report, where a
+    PDF viewer then made its own link of the bare URL, bracket included.
+    """
     runs = []
     for part in INLINE.split(text):
         if not part:
             continue
         if part.startswith("**") and part.endswith("**"):
-            runs.append({"text": part[2:-2], "bold": True})
+            runs.extend({**r, "bold": True} for r in parse_inline(part[2:-2]))
         elif part.startswith("*") and part.endswith("*") and len(part) > 2:
-            runs.append({"text": part[1:-1], "italic": True})
+            runs.extend({**r, "italic": True} for r in parse_inline(part[1:-1]))
         elif part.startswith("`") and part.endswith("`"):
             runs.append({"text": part[1:-1], "code": True})
         else:

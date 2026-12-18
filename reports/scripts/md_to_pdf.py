@@ -77,7 +77,11 @@ def runs_to_html(runs):
         if r.get("italic"):
             text = f"<i>{text}</i>"
         if r.get("link"):
-            text = f'<span class="linkish">{text}</span>'
+            # A real link, so the PDF has a link annotation. Tinted text alone
+            # left the viewer to guess links from bare URLs, and it guessed the
+            # closing bracket into one (a 404).
+            href = html.escape(r["link"], quote=True)
+            text = f'<a class="linkish" href="{href}">{text}</a>'
         out.append(text)
     return "".join(out)
 
