@@ -60,7 +60,9 @@ One parser, two emitters: if the Markdown dialect grows, extend
 
 ## Notes
 
-- Link text is kept and tinted blue, but not clickable (reports are meant for
-  reading/printing; the Markdown original carries the live links).
+- Link text is tinted blue, and in the PDF it is a real, clickable link. Until
+  December 2026 it was tinted text only; a viewer then guessed links from the
+  bare URLs a bold span had printed, closing bracket included. A link inside
+  bold or italic text is parsed as a link.
 - Table column widths are proportional to content length (DOCX); PDF tables
   use full-width HTML layout.
