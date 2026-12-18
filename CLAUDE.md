@@ -184,7 +184,10 @@ brand-new table needs no migration. Table order is dependency order.
 **Security** (*The gate is gone*, *`robots.txt`*). With the gate gone,
 **`SECRET_KEY` is the whole protection on `is_admin()`** (#445), and
 `static/robots.txt` is what keeps the deck out of search results (#458) — the
-file is the source of truth and its test derives from it.
+file is the source of truth and its test derives from it. **Every changing
+request carries the CSRF token** (#647): a POST form gets `{{ csrf_field() }}`,
+a `fetch` goes through `static/js/csrf.js` on its own, and a route that must
+do without goes in `web.CSRF_EXEMPT` with its reason, never around the check.
 
 ## Conventions
 

@@ -100,6 +100,7 @@
             </p>
         </div>
         <form method="POST" action="{{ self_url(lang=lang, dir=direction) }}">
+            {{ csrf_field() }}
             {% for card in cards %}
                 <div class="panel question">
                     {% if to_english %}

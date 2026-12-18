@@ -30,6 +30,7 @@
             </div>
 
             <form method="POST">
+                {{ csrf_field() }}
                 {% for question in questions %}
                     <div class="panel question">
                         <div class="word">{{ loop.index }}. {{ question.scrambled }}</div>

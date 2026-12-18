@@ -251,6 +251,7 @@
                     aria-label="Hide this tip">&times;</button>
         </p>
         <form method="POST">
+            {{ csrf_field() }}
             <input type="hidden" name="action" value="parse_word">
             <div class="form-row">
                 <div>
@@ -296,6 +297,7 @@
     <div class="panel">
         <h2>Upload notes (.txt, .docx, .mht)</h2>
         <form method="POST" enctype="multipart/form-data">
+            {{ csrf_field() }}
             <input type="hidden" name="action" value="upload_notes">
             <div class="form-row">
                 <div>
@@ -328,6 +330,7 @@
                 <p>You already have card(s) for “<strong>{{ duplicate_warning }}</strong>” in
                    the database. Look it up and add cards anyway?</p>
                 <form method="POST" class="modal-actions">
+                    {{ csrf_field() }}
                     <input type="hidden" name="action" value="parse_word">
                     <input type="hidden" name="word" value="{{ duplicate_warning }}">
                     <input type="hidden" name="topic" value="{{ proposed_topic }}">

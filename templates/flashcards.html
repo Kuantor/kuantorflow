@@ -70,6 +70,7 @@
         {% if can_set_visibility %}
         <form method="POST" class="topic-visibility"
               action="{{ url_for('topic_visibility', topic_id=topic_row.id) }}">
+            {{ csrf_field() }}
             <input type="hidden" name="topic" value="{{ topic }}">
             <label for="topic-visibility-select">Topic visibility:</label>
             <select id="topic-visibility-select" name="visibility">
@@ -293,6 +294,7 @@
         <div class="modal modal-dialog">
             <p id="delete-question">Do you really want to delete the card?</p>
             <form method="POST" id="delete-form" class="modal-actions">
+                {{ csrf_field() }}
                 <button type="submit" class="danger">Yes</button>
                 <button type="button" class="secondary" id="delete-no">No</button>
             </form>
@@ -375,6 +377,7 @@
         <div class="modal modal-dialog">
             <p id="move-question">Move the card to another topic</p>
             <form method="POST" id="move-form">
+                {{ csrf_field() }}
                 <label for="move-topic">Topic</label>
                 <input type="text" id="move-topic" name="to_topic" required
                        list="move-topic-options" autocomplete="off"

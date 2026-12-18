@@ -32,6 +32,7 @@
         </div>
 
         <form method="POST">
+            {{ csrf_field() }}
             {% for question in questions %}
                 <div class="panel question">
                     {# The mask carries the letter count deliberately — the

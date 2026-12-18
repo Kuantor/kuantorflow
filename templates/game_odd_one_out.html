@@ -35,6 +35,7 @@
         </div>
 
         <form method="POST">
+            {{ csrf_field() }}
             {% for question in questions %}
                 {# Captured because Jinja's inner `loop` shadows this one and
                    has no way back up to it — the same note picker.html makes

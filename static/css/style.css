@@ -2219,6 +2219,9 @@ body:has(#mykola-panel.minimized:not([hidden])) { padding-bottom: 6.5rem; }
 }
 .mykola-auth-link { color: var(--blue); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .mykola-auth-link:hover { text-decoration: underline; }
+/* Sign out is a form since #647; its button looks like the link it was. */
+.mykola-auth-form { display: inline; margin: 0; }
+button.mykola-auth-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; }
 
 /* ---- About-Mykola page (shared partial from the ai_agent repo) ---------------
    Ported from ai_agent's stylesheet, mapped to KuantorFlow's palette so the

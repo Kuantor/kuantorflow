@@ -615,7 +615,9 @@ def mykola_chat_page():
     """Open ai_agent's own chat page template from this app."""
     if not MYKOLA_AVAILABLE or billing.paused():     # #663
         abort(404)
-    return _render_ai_agent_template("index.html")
+    # Its own Jinja environment, so the CSRF token is passed in rather than
+    # found by the context processor; the page's fetch sends it (#647).
+    return _render_ai_agent_template("index.html", csrf_token=web.csrf_token())
 
 
 def _save_card_from_chat(entry):

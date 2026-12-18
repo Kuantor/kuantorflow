@@ -451,6 +451,8 @@ Either way, Mykola's answers are written by **Claude**, an AI made by Anthropic,
 
 Other learners never see your answers, your conversations or your settings. They see only the cards you added to public topics.
 
+**Other websites cannot act in your name.** Every change you make here carries a random token that only this site's own pages hold, and the site refuses a change without it. That covers saving, editing or deleting a card, a setting, a game answer, a message to Mykola and signing out. So a page somewhere else cannot use your signed-in browser to change anything of yours. If a page has stayed open across signing in or out, a change may be refused with a request to reload the page; reloading it is all that is needed.
+
 **Teachers cannot see your progress**, either: there is no teacher view.
 
 ### What is sent to other services

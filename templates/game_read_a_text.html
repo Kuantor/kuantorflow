@@ -34,6 +34,7 @@
        page. Declared once because the two placements must not drift. #}
     {% macro write_form(label) %}
         <form method="POST" action="{{ post_url }}" class="panel reader-form">
+            {{ csrf_field() }}
             <label class="reader-about-label" for="reader-about">
                 What should it be about?
             </label>
