@@ -341,7 +341,7 @@ He cannot see the translations on your cards, by design. If you ask whether a ca
 
 ### How many messages you can send
 
-Talking to Mykola costs money every time, and more than anything else here — he answers with a much larger model than the rest of the site uses, so one message costs roughly what thirty generated texts cost.
+Talking to Mykola costs money every time, and more than anything else here — he answers with a larger model than the rest of the site uses, so one message costs roughly what five to ten generated texts cost.
 
 Signed out you get ten messages in a visit, and there is a shared daily allowance across everyone signed out. Signed in you have forty a day of your own, and there is a further allowance shared by everybody. Signing in **raises** the limit rather than removing it.
 
@@ -400,7 +400,7 @@ There are three of each, and it is worth knowing which one you have met, because
 
 **Signing in raises a limit rather than removing it.** That is true of every one of them, and it is deliberate: an account is not a licence to spend without end, it is a bigger allowance and a way for the site to tell you apart from a script.
 
-**Mykola's numbers are the small ones, and that is not arbitrary.** He answers with a much larger and more expensive model than anything else here — one message costs roughly what thirty generated texts cost. Forty messages a day is a comparable amount of money to sixty texts, not a lesser welcome.
+**Mykola's numbers are the small ones, and that is not arbitrary.** He answers with a larger and more expensive model than anything else here — one message costs roughly what five to ten generated texts cost. Forty messages a day cost more than sixty texts do, so the smaller number is not a lesser welcome.
 
 When you are turned down, the wording tells you which limit it was:
 
