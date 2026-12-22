@@ -1316,6 +1316,12 @@ Each mark writes one `ROUND` line with `stage=marked`. Questions are added by
 `scripts/import_questions.py` (a `## ` heading per question, or the mock
 reviews' `### n.` layout); no model is called anywhere in the feature.
 
+**Not in the user guide** (Anton, 22 Dec): only the admin's console script
+adds questions, so no learner can have one, and the guide -- which is also
+what `/help` and Mykola know -- describes what a learner can do. The how-to
+is `docs/dev/interview-deck.md`, linked from nowhere on the site. A
+learner-facing way to add questions is what moves it into the guide.
+
 **Known gaps, left on purpose**: a topic's card count, and so the home page and
 Mykola's topic list, counts questions too; *My progress* lists a question's
 schedule row like a word's; the topic page shows a question in the word-card

@@ -297,7 +297,8 @@ so every existing card becomes a word and nothing needs filling). Interview
 questions are then added per learner, never as part of a deploy, from a
 Markdown file that stays **outside the repo** (it is the learner's own
 material). Upload it to the home directory first; `--dry-run` lists what
-would be added:
+would be added. The file's layouts and the rest are in
+[`interview-deck.md`](interview-deck.md):
 
 ```bash
 venv/bin/python scripts/import_questions.py --user you@example.com ~/Mock-1-Weakest.md --dry-run
