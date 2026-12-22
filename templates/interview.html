@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Interview questions | KuantorFlow{% endblock %}
+
+{#
+   Interview questions (#656): the learner's own question cards on the words'
+   SM-2 schedule. One question at a time; the learner answers aloud, opens
+   *Show my answer*, and marks it. The mark buttons are inside the revealed
+   part on purpose: marking before looking would only be a guess.
+
+   Due questions first, then new ones; the page stops when neither is left.
+   A mark moves the question to its next date at once, so it leaves today's
+   queue -- unlike the word review (#529), which keeps a list all day, because
+   here there is only one way to answer and nothing to play it again in.
+#}
+{% block content %}
+    <p class="crumbs">
+        <a href="{{ url_for('index') }}">&larr; Home</a>
+        <a href="{{ url_for('review_page') }}">Review words</a>
+    </p>
+    <h1 class="page-title">Interview questions</h1>
+
+    {% if not signed_in %}
+    <div class="panel">
+        <p>Interview questions need an account: they are your own cards, in your
+           private topics, and only you can see or review them.</p>
+    </div>
+    {% elif card %}
+    <div class="panel interview-card">
+        <p class="hint">
+            {% if due_count %}{{ due_count }} due today{% endif %}{% if due_count and new_count %} &middot; {% endif %}{% if new_count %}{{ new_count }} new{% endif %}
+            {% if card.topic %} &middot; from <a href="{{ url_for('flashcards', topic=card.topic) }}">{{ card.topic }}</a>{% endif %}
+        </p>
+        <h2 class="interview-question">{{ card.word }}</h2>
+        <p class="hint">Answer it aloud first, as you would in the interview.</p>
+        <details class="interview-reveal">
+            <summary>Show my answer</summary>
+            <div class="interview-answer">{{ card.explanation_en or '' }}</div>
+            <form method="POST" action="{{ url_for('interview_mark') }}" class="interview-marks">
+                {{ csrf_field() }}
+                <input type="hidden" name="card_id" value="{{ card.id }}">
+                <button type="submit" name="correct" value="1">I had it</button>
+                <button type="submit" name="correct" value="0" class="secondary">I didn't</button>
+            </form>
+        </details>
+    </div>
+    {% elif total %}
+    <div class="panel">
+        <p><strong>Nothing due.</strong> All {{ total }} question{{ '' if total == 1 else 's' }}
+           are scheduled{% if upcoming %}; the next comes back on {{ upcoming.isoformat() }}{% endif %}.</p>
+    </div>
+    {% else %}
+    <div class="panel">
+        <p>You have no interview questions yet.</p>
+        <p class="hint">They are added in bulk from a Markdown file, into one of
+           your private topics; the user guide says how.</p>
+    </div>
+    {% endif %}
+{% endblock %}

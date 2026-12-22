@@ -552,6 +552,23 @@ ACTIVITIES = {
     )
 }
 
+# The interview review (#656): question cards, said aloud, then self-marked.
+# **Not in `ACTIVITIES`**, because every game surface renders from that -- the
+# home tiles, the picker, a topic's game rows -- and none of them can deal a
+# question. It is still an `Activity`, because the answer log records its
+# slug and `self_marked` is how the schedule learns to weigh it (#484): an
+# interview answer cannot be checked by the site, only admitted by the learner.
+INTERVIEW = Activity(
+    slug="interview",
+    name="Interview questions",
+    kind="review",
+    picker_heading="",
+    min_cards=1,
+    too_small="Import some interview questions first.",
+    tagline="Say it aloud, then check",
+    self_marked=True,
+)
+
 
 def panel(kind):
     """The activities belonging in one panel, in declaration order.

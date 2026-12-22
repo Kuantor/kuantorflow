@@ -424,11 +424,14 @@ def existing_words(owner_id=None):
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
+        # Words only (#656): a question is not a word a lookup could add.
         if owner_id is None:
-            cursor.execute("SELECT DISTINCT word FROM flashcards")
+            cursor.execute("SELECT DISTINCT word FROM flashcards "
+                           "WHERE kind = 'word'")
         else:
             cursor.execute("SELECT DISTINCT word FROM flashcards "
-                           "WHERE added_by_user_id = %s", (owner_id,))
+                           "WHERE added_by_user_id = %s AND kind = 'word'",
+                           (owner_id,))
         rows = cursor.fetchall()
         cursor.close()
         return {(row[0] or "").strip().lower() for row in rows if row[0]}
@@ -605,6 +608,13 @@ def set_user_blocked(email, blocked, reason=None):
     finally:
         conn.close()
 
+
+# What a card is (#656). A word is every card there was before; a question is
+# an interview question, its answer in `explanation_en`, kept only in private
+# topics and dealt only by the interview review (`rounds.py`).
+CARD_WORD = "word"
+CARD_QUESTION = "question"
+CARD_KINDS = (CARD_WORD, CARD_QUESTION)
 
 FLASHCARD_FIELDS = (
     "word",
@@ -1355,7 +1365,8 @@ def set_topic_visibility(topic_id, public, viewer_id=None, admin=False):
     - `"shared"`     -- it holds cards other people added;
     - `"taken"`      -- the name is already used in the namespace it would move
       into;
-    - `"missing"`    -- no such topic.
+    - `"missing"`    -- no such topic;
+    - `"questions"`  -- it holds interview questions, which stay private (#656).
 
     **`shared` is the rule that keeps the promise simple.** A topic may hold
     anyone's cards, so hiding one could take a card out of the deck of the
@@ -1394,6 +1405,14 @@ def set_topic_visibility(topic_id, public, viewer_id=None, admin=False):
                 (topic_id, creator))
             if cursor.fetchone() is not None:
                 return "shared"
+        else:
+            # Interview questions are a learner's own (#656), and a public
+            # topic is everybody's deck.
+            cursor.execute(
+                "SELECT 1 FROM flashcards WHERE topic_id = %s AND kind = %s "
+                "LIMIT 1", (topic_id, CARD_QUESTION))
+            if cursor.fetchone() is not None:
+                return "questions"
         namespace = 0 if public else creator
         try:
             cursor.execute(
@@ -1409,6 +1428,63 @@ def set_topic_visibility(topic_id, public, viewer_id=None, admin=False):
         conn.commit()
         cursor.close()
         return "changed"
+    finally:
+        conn.close()
+
+
+def ensure_private_topic(name, user_id):
+    """The id of `user_id`'s private topic `name`, made if it does not exist
+    yet (#656) -- where the interview import files its questions.
+
+    Returns `(topic_id, outcome)`: `"found"`, `"created"`, or a refusal with
+    `topic_id` None -- `"public"` when the name is a public topic this learner
+    would otherwise file into, `"taken"` when it cannot be made private.
+
+    The topic is made private **before** any card goes in, through
+    `set_topic_visibility()`, the one writer of that flag: a crash between the
+    two leaves an empty public topic, never a public question.
+    """
+    found = resolve_topic(name, viewer_id=user_id)
+    if found is not None:
+        if found["is_public"] or found["created_by_user_id"] != user_id:
+            return None, "public"
+        return found["id"], "found"
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        topic_id, topic_name, created = _get_or_create_topic(cursor, name, user_id)
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
+    if created:
+        applog.topic_created(topic_name, topic_id=topic_id, created_by=user_id)
+    outcome = set_topic_visibility(topic_id, False, viewer_id=user_id)
+    if outcome not in ("changed", "unchanged"):
+        return None, "taken"
+    return topic_id, "created"
+
+
+def question_cards(user_id):
+    """Every interview question this learner owns (#656), with its topic.
+
+    **The owner is the whole of the privacy**: a question is reviewed, shown
+    and marked only by the learner who added it, whatever topic it sits in.
+    Empty for nobody.
+    """
+    if not user_id:
+        return []
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT f.id, f.word, f.pos, f.explanation_en, t.name AS topic "
+            "FROM flashcards f LEFT JOIN topics t ON t.id = f.topic_id "
+            "WHERE f.kind = %s AND f.added_by_user_id = %s ORDER BY f.id",
+            (CARD_QUESTION, user_id))
+        rows = cursor.fetchall()
+        cursor.close()
+        return rows
     finally:
         conn.close()
 
@@ -1577,7 +1653,8 @@ def verb_card_translations():
         conn.close()
 
 
-def save_flashcard(entry, added_by_user_id=None, allow_duplicate=False):
+def save_flashcard(entry, added_by_user_id=None, allow_duplicate=False,
+                   kind=CARD_WORD):
     """
     Insert a flashcard entry into the `flashcards` table, unless a card with
     the same word and part of speech already exists anywhere in the database
@@ -1608,13 +1685,20 @@ def save_flashcard(entry, added_by_user_id=None, allow_duplicate=False):
     Only `topic_id` is written: the `topic` string #207 kept beside it was
     dropped in #210. `entry["topic"]` stays a *name* -- every producer speaks
     names, and `_get_or_create_topic()` is where one becomes an id.
+
+    `kind` (#656) is an argument for `added_by_user_id`'s reason: never read
+    from `entry`, which a form fills. **#101's rule is for words.** A question
+    is the same card only for the same learner, so it is skipped when *this*
+    owner already has that question -- which is what makes the import
+    idempotent -- and never because somebody else asked it, or because a word
+    happens to be spelled the same.
     """
     def serialize(value):
         if isinstance(value, (list, dict)):
             return json.dumps(value, ensure_ascii=False)
         return value
 
-    columns = FLASHCARD_FIELDS + ("added_by_user_id", "topic_id")
+    columns = FLASHCARD_FIELDS + ("added_by_user_id", "topic_id", "kind")
 
     conn = get_db_connection()
     try:
@@ -1623,10 +1707,22 @@ def save_flashcard(entry, added_by_user_id=None, allow_duplicate=False):
         # default); the NULL-safe <=> lets pos-less cards (e.g. .mht imports)
         # be deduplicated too, which a UNIQUE index could not do — MySQL
         # treats NULLs in a unique key as distinct.
-        if not allow_duplicate:
+        if kind not in CARD_KINDS:
+            raise ValueError(f"unknown card kind {kind!r}")
+        if kind == CARD_QUESTION:
             cursor.execute(
-                "SELECT id FROM flashcards WHERE word = %s AND pos <=> %s LIMIT 1",
-                (entry.get("word"), entry.get("pos")),
+                "SELECT id FROM flashcards WHERE word = %s AND kind = %s "
+                "AND added_by_user_id <=> %s LIMIT 1",
+                (entry.get("word"), CARD_QUESTION, added_by_user_id),
+            )
+            if cursor.fetchone() is not None:
+                cursor.close()
+                return None
+        elif not allow_duplicate:
+            cursor.execute(
+                "SELECT id FROM flashcards WHERE word = %s AND pos <=> %s "
+                "AND kind = %s LIMIT 1",
+                (entry.get("word"), entry.get("pos"), CARD_WORD),
             )
             if cursor.fetchone() is not None:
                 cursor.close()
@@ -1636,7 +1732,7 @@ def save_flashcard(entry, added_by_user_id=None, allow_duplicate=False):
         topic_id, topic_name, topic_created = _get_or_create_topic(
             cursor, entry.get("topic"), added_by_user_id)
         values = tuple(serialize(entry.get(field)) for field in FLASHCARD_FIELDS)
-        values += (added_by_user_id, topic_id)
+        values += (added_by_user_id, topic_id, kind)
         cursor.execute(
             f"INSERT INTO flashcards ({', '.join(columns)}) "
             f"VALUES ({', '.join(['%s'] * len(columns))})",
@@ -1804,8 +1900,8 @@ def duplicate_topic(word, pos):
         # The name through topic_id (#210); the match itself is unchanged.
         cursor.execute(
             "SELECT t.name FROM flashcards f LEFT JOIN topics t ON t.id = f.topic_id "
-            "WHERE f.word = %s AND f.pos <=> %s LIMIT 1",
-            (word, pos),
+            "WHERE f.word = %s AND f.pos <=> %s AND f.kind = %s LIMIT 1",
+            (word, pos, CARD_WORD),
         )
         row = cursor.fetchone()
         cursor.close()
@@ -1828,8 +1924,10 @@ def find_duplicate(word, pos, exclude_id=None):
     column collation makes it case-insensitive, and `<=>` is NULL-safe so two
     pos-less cards count as duplicates of each other.
     """
-    sql = "SELECT id, added_by_user_id FROM flashcards WHERE word = %s AND pos <=> %s"
-    params = [word, pos]
+    # Words only (#656): a question never blocks a word.
+    sql = ("SELECT id, added_by_user_id FROM flashcards "
+           "WHERE word = %s AND pos <=> %s AND kind = %s")
+    params = [word, pos, CARD_WORD]
     if exclude_id is not None:
         sql += " AND id != %s"
         params.append(exclude_id)
@@ -1948,7 +2046,8 @@ def update_flashcard(card_id, entry, owner_id=None, admin=False):
     try:
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
-            f"SELECT id, {', '.join(EDITABLE_FIELDS)} FROM flashcards WHERE id = %s",
+            f"SELECT id, {', '.join(EDITABLE_FIELDS)}, kind, added_by_user_id "
+            "FROM flashcards WHERE id = %s",
             (card_id,))
         current = cursor.fetchone()
         if current is None:
@@ -1965,10 +2064,20 @@ def update_flashcard(card_id, entry, owner_id=None, admin=False):
         word = new.get("word", current["word"])
         pos = new.get("pos", current["pos"])
         if word != current["word"] or pos != current["pos"]:
-            cursor.execute(
-                "SELECT id FROM flashcards "
-                "WHERE word = %s AND pos <=> %s AND id != %s LIMIT 1",
-                (word, pos, card_id))
+            # Each kind by its own rule, as `save_flashcard()` applies them
+            # (#656): a question clashes only with the same learner's question.
+            if current.get("kind") == CARD_QUESTION:
+                cursor.execute(
+                    "SELECT id FROM flashcards WHERE word = %s AND kind = %s "
+                    "AND added_by_user_id <=> %s AND id != %s LIMIT 1",
+                    (word, CARD_QUESTION, current.get("added_by_user_id"),
+                     card_id))
+            else:
+                cursor.execute(
+                    "SELECT id FROM flashcards "
+                    "WHERE word = %s AND pos <=> %s AND kind = %s AND id != %s "
+                    "LIMIT 1",
+                    (word, pos, CARD_WORD, card_id))
             clash = cursor.fetchone()
             if clash is not None:
                 cursor.close()
@@ -2048,7 +2157,7 @@ def move_flashcard(card_id, to_topic, owner_id=None, admin=False):
         # The topic's name through topic_id (#210), still returned to the
         # caller for its flash message and its vanished-topic check.
         cursor.execute(
-            "SELECT f.word, t.name, f.topic_id, f.added_by_user_id "
+            "SELECT f.word, t.name, f.topic_id, f.added_by_user_id, f.kind "
             "FROM flashcards f LEFT JOIN topics t ON t.id = f.topic_id "
             "WHERE f.id = %s",
             (card_id,))
@@ -2056,7 +2165,7 @@ def move_flashcard(card_id, to_topic, owner_id=None, admin=False):
         if row is None:
             cursor.close()
             return "missing", None
-        word, from_topic, from_topic_id, card_owner = row
+        word, from_topic, from_topic_id, card_owner, kind = row
         if from_topic == to_topic:
             cursor.close()
             return "unchanged", None
@@ -2073,6 +2182,18 @@ def move_flashcard(card_id, to_topic, owner_id=None, admin=False):
         if not admin and (owner_id is None or card_owner != owner_id):
             cursor.close()
             return "denied", None
+
+        # A question lives only in its owner's private topics (#656), so it
+        # moves only into one that already exists: an unknown name would
+        # create a *public* topic, and a public one would show it to everyone.
+        if kind == CARD_QUESTION:
+            cursor.execute(
+                "SELECT id FROM topics WHERE name = %s AND is_public = 0 "
+                "AND created_by_user_id <=> %s",
+                (to_topic, card_owner))
+            if cursor.fetchone() is None:
+                cursor.close()
+                return "private_only", None
 
         # The mover is the creator, admin or not: app.py passes the acting
         # user's own id as owner_id either way.
@@ -2474,7 +2595,8 @@ def _to_list(value):
     return [value]
 
 
-def get_flashcards_by_topic(topic, owner_id=None, viewer_id=None, admin=False):
+def get_flashcards_by_topic(topic, owner_id=None, viewer_id=None, admin=False,
+                            kinds=(CARD_WORD,)):
     """
     Fetch all flashcards for the given topic as a list of dictionaries.
     The examples_* fields are deserialized back into lists.
@@ -2492,11 +2614,11 @@ def get_flashcards_by_topic(topic, owner_id=None, viewer_id=None, admin=False):
     unchanged — that function's `t.name, f.word` is `f.word` when there is only
     one topic to order by.
     """
-    return get_flashcards_by_topics([topic], owner_id, viewer_id, admin)
+    return get_flashcards_by_topics([topic], owner_id, viewer_id, admin, kinds)
 
 
 def get_flashcards_by_topics(topics, owner_id=None, viewer_id=None,
-                             admin=False):
+                             admin=False, kinds=(CARD_WORD,)):
     """Fetch the flashcards of **several** topics in one query (#248).
 
     Every activity in #233 draws from a selection of topics rather than one, so
@@ -2523,6 +2645,13 @@ def get_flashcards_by_topics(topics, owner_id=None, viewer_id=None,
     Ordered by `(topic name, word)` so a result is deterministic and a caller
     that wants to group by topic can. Games shuffle what they get, so the order
     is for tests and for the quiz rather than for play.
+
+    **Words unless asked for more** (#656). Every game, the review, *My
+    progress* and Mykola read the deck through here, and none of them can do
+    anything with an interview question, so the default is what keeps a
+    question out of all of them: a new caller is safe without knowing that
+    questions exist. Only the topic page, which shows every card a learner
+    has, passes `kinds=None`.
     """
     names = [name for name in (topics or []) if name]
     if not names:
@@ -2530,6 +2659,9 @@ def get_flashcards_by_topics(topics, owner_id=None, viewer_id=None,
 
     clause, params = _owner_clause(owner_id)
     visible, visible_params = _visible_clause(viewer_id, admin)
+    if kinds:
+        clause += " AND f.kind IN (" + ", ".join(["%s"] * len(kinds)) + ")"
+        params = tuple(params) + tuple(kinds)
     placeholders = ", ".join(["%s"] * len(names))
     conn = get_db_connection()
     try:

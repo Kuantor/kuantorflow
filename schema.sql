@@ -341,6 +341,15 @@ CREATE TABLE IF NOT EXISTS flashcards (
     -- Beware that NULL also breaks intuitive comparisons: "everyone else's
     -- cards" (#127) needs IS NOT NULL / <=>, not != .
     added_by_user_id INT NULL,
+    -- What the card is (#656): 'word', every card until then, or 'question',
+    -- an interview question whose `word` is the question and whose
+    -- `explanation_en` is the learner's own best answer. One column rather
+    -- than a table of its own, so a question is scheduled, edited (#176),
+    -- moved (#177) and deleted (#162) by the code that already does it for
+    -- words. What keeps it out of every word game is
+    -- `utils.get_flashcards_by_topics()`, which returns words unless asked
+    -- for more.
+    kind VARCHAR(10) NOT NULL DEFAULT 'word',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_topic_id (topic_id),
     INDEX idx_word (word),

@@ -373,6 +373,14 @@ MIGRATIONS = (
         ),
         ("ALTER TABLE flashcards DROP COLUMN topic",),
     ),
+    # Question cards (#656). Every existing row is a word, which is what the
+    # default says, so the column needs no backfill.
+    Step(
+        "flashcards.kind",
+        Column("flashcards", "kind"),
+        ("ALTER TABLE flashcards ADD COLUMN kind VARCHAR(10) NOT NULL "
+         "DEFAULT 'word' AFTER added_by_user_id",),
+    ),
 )
 
 

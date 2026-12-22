@@ -3205,3 +3205,10 @@ button.mykola-auth-link { background: none; border: 0; padding: 0; font: inherit
     .question.wrong > .word:first-child::before { content: "\2717\00a0"; }
     .question.close > .word:first-child::before { content: "\2248\00a0"; }
 }
+
+/* ---- Interview questions (#656) ------------------------------------------- */
+.interview-question { font-size: 1.25rem; line-height: 1.4; margin: 0.4rem 0 0.6rem; }
+.interview-reveal summary { cursor: pointer; font-weight: 600; color: var(--blue); margin: 0.6rem 0; }
+/* The answer is the learner's own text, written as paragraphs and lists. */
+.interview-answer { white-space: pre-line; line-height: 1.5; margin: 0.4rem 0 1rem; }
+.interview-marks { display: flex; gap: 0.6rem; flex-wrap: wrap; }
