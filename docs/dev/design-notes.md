@@ -1281,6 +1281,46 @@ disagreements are stricter (`спадок` for cultural *heritage* is yellow). I
 `USAGE_CHECK`, the fifth paid call, with its `MODEL-USAGE` line; each round
 writes a `CHECK` line to `games.log` and its `ROUND` line counts `close=`.
 
+## `flashcards.kind`
+
+**`flashcards.kind`** (#656) -- `'word'` (the default, every card before it)
+or `'question'`: an interview question in `word`, the learner's own best answer
+in `explanation_en` (ending in a `Source:` line when the file gave one),
+`pos` NULL, no credit. **A column, not a table**, because the ticket wants a
+question to be edited, moved, deleted and scheduled exactly as a card is, and
+every one of those paths already takes a card id. The price is that **every
+reader of `flashcards` has to know which kind it wants**, and the rule is that
+the default is words: `get_flashcards_by_topic(s)(kinds=("word",))`, so a
+caller that has never heard of questions -- every game, the review, the card
+deck, Mykola's `_cards_for_chat` -- gets none. Only the topic page passes
+`kinds=None`, and its word list and CSV drop questions again
+(`cards._words_only`). The dedupe is per kind: a word clashes with a word of
+the same part of speech, a question only with **the same owner's** question,
+which is what makes the import idempotent without blocking someone else.
+
+**Questions are private, and three guards keep them so**: the import files
+only into a private topic of the learner's (`utils.ensure_private_topic`,
+which makes a new name private and refuses a public one), a question moves only
+into its owner's existing private topics (`move_flashcard` -> `"private_only"`),
+and a topic holding a question cannot be made public
+(`set_topic_visibility` -> `"questions"`).
+
+**The review is `/interview`** (`rounds.interview_page`), one card at a time:
+the question, *Show my answer* (a `<details>`, so no script), and the two marks
+inside the reveal. A mark goes through `_record_recall(games.INTERVIEW, ...)`,
+so the answer log, the schedule refresh and `rebuild_schedule.py` all treat it
+as one more self-marked game (#484). **`games.INTERVIEW` is an `Activity` kept
+out of `ACTIVITIES`** on purpose: every game surface renders from that dict,
+and none of them can deal a question; `recall.SELF_MARKED_GAMES` reads both.
+Each mark writes one `ROUND` line with `stage=marked`. Questions are added by
+`scripts/import_questions.py` (a `## ` heading per question, or the mock
+reviews' `### n.` layout); no model is called anywhere in the feature.
+
+**Known gaps, left on purpose**: a topic's card count, and so the home page and
+Mykola's topic list, counts questions too; *My progress* lists a question's
+schedule row like a word's; the topic page shows a question in the word-card
+layout. None leaks a question to anyone else.
+
 ## Moved from the README (#661)
 
 **Moved from the README (#661)** — decisions the old README recorded and no

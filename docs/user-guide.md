@@ -191,6 +191,16 @@ A game can only use a word it has what it needs for — *Spell it* needs an Engl
 
 With nothing due, the button is not shown, and the review page tells you the day your next word comes due.
 
+### Interview questions
+
+Besides words, a deck can hold **interview questions**: a question on the front and **your own best answer** on the back, so the questions you answered badly in a mock interview come back until you answer them well. They are only for you: they live in **your private topics**, no one else can see them, and a topic that holds them cannot be made public.
+
+They are added in bulk from a Markdown file, by the site's administrator for now: each question is a `## ` heading, your answer is the text under it, and an optional `Source:` line says where the question came from, such as *Mock 1*. Adding the same file twice adds nothing new.
+
+Open them from the **Review** page, under **Interview questions**. One question is shown at a time. **Answer it aloud first**, as you would in the interview, then press **Show my answer** to compare, and mark yourself honestly: **I had it** or **I didn't**. The site cannot hear your answer, so your mark is what moves the question to its next date, on the same schedule as your words — a question you had comes back after a longer gap, and one you missed comes back the next day. A mark counts a little less than a checked answer would, as in *Fill the gap*. Questions due today come first, the longest-waiting first, then new ones; when none are left, the page says when the next one comes back.
+
+Interview questions never appear in the games, in the word review, in a topic's printed word list, or in the card deck. On a topic's page you can edit, move and delete them like any card, though a question moves only into another of your private topics.
+
 ### My progress: what you know, and a report for your teacher
 
 When you are signed in, **My progress** shows what you have done and which of your words you know. It is in the header beside *Help* on a computer, and on the front page beside *Review* everywhere, including on a phone. It is built from the record of your answers described above, so it covers what you have played while signed in.
@@ -429,6 +439,7 @@ This is the whole picture, in plain words: what KuantorFlow keeps about you, who
 - **Your account:** the name, email address and Google account number that Google passes on when you sign in, and the name you asked Mykola to call you, if you did.
 - **Your settings**, in a small file of their own.
 - **The cards you add.** They join the shared deck, so other learners can see them, unless you put them in a private topic.
+- **Your interview questions and answers**, if you have any: always in your private topics, seen by no one else.
 - **Your answers in the games**, so the site can bring words back before you forget them. This is described under *What the site remembers about your answers*.
 - **Your conversations with Mykola**, described below.
 - **Your visits:** when each began and ended, how long the page was on screen, and how many pages you opened, as described above, under your account.

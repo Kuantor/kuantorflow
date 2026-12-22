@@ -908,7 +908,7 @@ def interview_mark():
         abort(404)
     correct = request.form.get("correct") == "1"
     _record_recall(games.INTERVIEW, [(card, "", correct)])
-    applog.round_played(games.INTERVIEW.slug, [card.get("topic") or ""], 1,
+    applog.round_played(games.INTERVIEW.slug, 1, 1,
                         correct=1 if correct else 0, stage="marked",
                         user=web._current_email())
     return redirect(url_for("interview_page"))

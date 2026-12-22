@@ -355,6 +355,15 @@ MIGRATIONS = (
             "(name, namespace)",
         ),
     ),
+    # Question cards (#656). Every existing row is a word, which is what the
+    # default says, so the column needs no backfill. Placed before
+    # the removal below, which stays last of all.
+    Step(
+        "flashcards.kind",
+        Column("flashcards", "kind"),
+        ("ALTER TABLE flashcards ADD COLUMN kind VARCHAR(10) NOT NULL "
+         "DEFAULT 'word' AFTER added_by_user_id",),
+    ),
     # The topic string goes (#210), last of all: #207 kept it beside topic_id
     # for the transition, and everything that read it now joins `topics`.
     # MySQL drops `idx_topic` with it, since that index has no other column.
@@ -372,14 +381,6 @@ MIGRATIONS = (
                    "LIMIT 1"),
         ),
         ("ALTER TABLE flashcards DROP COLUMN topic",),
-    ),
-    # Question cards (#656). Every existing row is a word, which is what the
-    # default says, so the column needs no backfill.
-    Step(
-        "flashcards.kind",
-        Column("flashcards", "kind"),
-        ("ALTER TABLE flashcards ADD COLUMN kind VARCHAR(10) NOT NULL "
-         "DEFAULT 'word' AFTER added_by_user_id",),
     ),
 )
 
