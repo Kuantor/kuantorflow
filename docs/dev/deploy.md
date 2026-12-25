@@ -291,6 +291,20 @@ venv/bin/python scripts/rebuild_schedule.py --dry-run
 venv/bin/python scripts/rebuild_schedule.py
 ```
 
+**#656 needs `apply_schema.py`, and it is one step**: the dry run should show
+`~ flashcards.kind` and `=` against everything else (one column with a default,
+so every existing card becomes a word and nothing needs filling). Interview
+questions are then added per learner, never as part of a deploy, from a
+Markdown file that stays **outside the repo** (it is the learner's own
+material). Upload it to the home directory first; `--dry-run` lists what
+would be added. The file's layouts and the rest are in
+[`interview-deck.md`](interview-deck.md):
+
+```bash
+venv/bin/python scripts/import_questions.py --user you@example.com ~/Mock-1-Weakest.md --dry-run
+venv/bin/python scripts/import_questions.py --user you@example.com ~/Mock-1-Weakest.md
+```
+
 **#544 needs no schema step**, and one report afterwards: the saved cards
 from before the alphabet check are listed, not fixed, because only a person
 knows which letter was meant. Correct each in the card editor on the topic it

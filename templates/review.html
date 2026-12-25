@@ -24,6 +24,10 @@
         <a href="{{ url_for('index') }}">&larr; Home</a>
     </p>
     <h1 class="page-title">Review</h1>
+    {% if has_questions %}
+    <p class="hint"><a href="{{ url_for('interview_page') }}">Interview questions &rarr;</a>
+       your own question cards, on the same schedule.</p>
+    {% endif %}
 
     {% if not signed_in %}
     <div class="panel">

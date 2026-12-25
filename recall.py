@@ -60,11 +60,14 @@ WEAK_PASS_CAP = 6
 DAY_ROLLOVER = timedelta(hours=4)
 
 # The games whose answers are the learner's own marks, from the one
-# declaration of them (`Activity.self_marked`). A slug the declaration no
+# declaration of them (`Activity.self_marked`) -- the games, and the interview
+# review (#656), which is declared beside them rather than among them. A slug the declaration no
 # longer holds -- a game since removed -- counts as checked, which is what
 # every game but Fill the gap has always been.
-SELF_MARKED_GAMES = frozenset(slug for slug, activity in games.ACTIVITIES.items()
-                              if activity.self_marked)
+SELF_MARKED_GAMES = frozenset(
+    activity.slug
+    for activity in (*games.ACTIVITIES.values(), games.INTERVIEW)
+    if activity.self_marked)
 
 
 def _learners_zone():

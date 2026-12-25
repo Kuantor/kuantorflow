@@ -827,9 +827,12 @@ def review_page():
         later = [d for d in _schedule().values()
                  if not recall.is_due(d, recall.today())]
         upcoming = min(later) if later else None
+    user_id = web._current_user_id()
     return render_template(
         "review.html", due=due, upcoming=upcoming, today=recall.today(),
-        signed_in=bool(web._current_user_id()),
+        signed_in=bool(user_id),
+        # #656: a way in to the interview questions, for a learner who has any.
+        has_questions=bool(user_id and utils.question_cards(user_id)),
         review_games=[games.ACTIVITIES[slug] for slug in REVIEW_GAMES
                       if _reachable_review(slug)],
         review_url=review_url)
@@ -839,6 +842,76 @@ def _reachable_review(slug):
     """A game the review page may offer: the quiz always, a game only where
     this deployment can run it."""
     return slug == "quiz" or _reachable_activity(slug) is not None
+
+
+# --- Interview questions (#656) ------------------------------------------------
+#
+# Question cards come back on the words' SM-2 schedule: the question is shown,
+# the learner answers aloud, reveals their own best answer and marks it. The
+# site cannot check a spoken answer, so the mark is the learner's
+# (`games.INTERVIEW.self_marked`), and the schedule weighs it by #484's rule.
+
+def _interview_queue(user_id):
+    """`(due, new, total, next_on)` for this learner's question cards.
+
+    `due` are the questions answered before and due today or earlier, most
+    overdue first; `new` the ones never answered, oldest first. The page deals
+    `due + new` one at a time and stops when both are empty. A question
+    answered today has moved to its next date, so it has left the queue.
+    `next_on` is the earliest date a scheduled question comes back, or None.
+    """
+    cards = utils.question_cards(user_id)
+    schedule = _schedule()
+    today = recall.today()
+    due, new, later = [], [], []
+    for card in cards:
+        due_on = schedule.get(recall.word_key(card["word"], card.get("pos")))
+        if due_on is None:
+            new.append(card)
+        elif recall.is_due(due_on, today):
+            due.append((due_on, card))
+        else:
+            later.append(due_on)
+    due.sort(key=_first)
+    return ([card for _on, card in due], new, len(cards),
+            min(later) if later else None)
+
+
+@app.route("/interview")
+def interview_page():
+    """*Interview questions*: the next due question, then reveal, then mark."""
+    user_id = web._current_user_id()
+    if not user_id:
+        return render_template("interview.html", signed_in=False)
+    due, new, total, next_on = _interview_queue(user_id)
+    queue = due + new
+    return render_template(
+        "interview.html", signed_in=True, card=queue[0] if queue else None,
+        due_count=len(due), new_count=len(new), total=total, upcoming=next_on)
+
+
+@app.route("/interview/mark", methods=["POST"])
+def interview_mark():
+    """One self-marked answer to one of this learner's questions.
+
+    **Only the owner's own question is found**: `utils.question_cards()`
+    filters on the account, so another learner's card id, or a word card's,
+    is a 404 rather than a row in somebody else's history.
+    """
+    user_id = web._current_user_id()
+    if not user_id:
+        abort(403)
+    card_id = request.form.get("card_id", "")
+    card = next((c for c in utils.question_cards(user_id)
+                 if str(c["id"]) == card_id), None)
+    if card is None:
+        abort(404)
+    correct = request.form.get("correct") == "1"
+    _record_recall(games.INTERVIEW, [(card, "", correct)])
+    applog.round_played(games.INTERVIEW.slug, 1, 1,
+                        correct=1 if correct else 0, stage="marked",
+                        user=web._current_email())
+    return redirect(url_for("interview_page"))
 
 
 # --- My progress (#493) --------------------------------------------------------

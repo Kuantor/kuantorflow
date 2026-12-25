@@ -666,6 +666,8 @@ TOPIC_VISIBILITY_MESSAGES = {
     "taken": "You already have a topic with that name in the other "
              "visibility. Rename one of them first.",
     "missing": "That topic no longer exists.",
+    "questions": "This topic holds interview questions, which stay private, "
+                 "so it cannot be made public.",
 }
 
 
@@ -723,6 +725,12 @@ def flashcards(topic):
         can_extend=_may_extend(found))
 
 
+def _words_only(cards):
+    """The word cards of a list that may hold interview questions (#656)."""
+    return [card for card in cards
+            if (card.get("kind") or utils.CARD_WORD) == utils.CARD_WORD]
+
+
 def _topic_and_cards(topic):
     """The topic this visitor means and the cards they may see in it -- **the
     one read** behind the topic page and its word list (#496), so a download
@@ -737,8 +745,10 @@ def _topic_and_cards(topic):
     found = utils.resolve_topic(topic, topic_id=wanted, **web.viewer())
     if found is None:
         abort(404)
+    # Every kind (#656): the topic page is where a learner sees, edits, moves
+    # and deletes all of their cards, interview questions included.
     cards = utils.get_flashcards_by_topic(found["name"], web.cards_owner_filter(),
-                                          **web.viewer())
+                                          **web.viewer(), kinds=None)
     return found, cards
 
 
@@ -790,6 +800,7 @@ def word_list(topic):
     one example per word, off by default because examples double the length.
     """
     found, cards = _topic_and_cards(topic)
+    cards = _words_only(cards)   # a word list has no place for a question (#656)
     prefs = web.current_settings()
     languages = [(field, label) for field, label, shown in (
         ("translation_ukr", "Ukrainian", prefs["show_ukrainian"]),
@@ -818,6 +829,7 @@ def word_list_csv(topic):
     mojibake; the file has to be right on a double-click.
     """
     found, cards = _topic_and_cards(topic)
+    cards = _words_only(cards)   # a word list has no place for a question (#656)
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(WORD_LIST_COLUMNS)
@@ -982,6 +994,10 @@ def move_card(topic, card_id):
         return redirect(url_for("flashcards", topic=topic))
     if outcome == "unchanged":
         flash((f"That card is already in '{topic}'.", None))
+        return redirect(url_for("flashcards", topic=topic))
+    if outcome == "private_only":
+        flash(("An interview question moves only into one of your private "
+               "topics.", None))
         return redirect(url_for("flashcards", topic=topic))
 
     word, from_topic = detail

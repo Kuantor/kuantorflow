@@ -82,7 +82,7 @@ topic's word list*, *`schema.sql` + `apply_schema.py`*,
 is gone*, *`robots.txt`*, *Three pools per paid action*, *Per-account
 ceilings*, *`recall_answers`*, *`recall_schedule` + `recall.py`*, *My
 progress*, *The Quiz's two directions*, *`confirmed_words`*, *`topics`*,
-*`topics.is_public` + `topics.namespace`*, *`topic_sections`*, *`visits`*, *`aspect_pairs`*, *`answer_verdicts`*, *Moved from the README (#661)*.
+*`topics.is_public` + `topics.namespace`*, *`topic_sections`*, *`visits`*, *`aspect_pairs`*, *`answer_verdicts`*, *`flashcards.kind`*, *Moved from the README (#661)*.
 
 **The module split** (*The split (#418)*). Six modules in one dependency
 direction: `web.py` ← `icons.py` ← `cards.py` ← `rounds.py` ← `chat.py` ←
@@ -155,7 +155,10 @@ A round **grades the questions it asked**, read back from the field names, in
 one place: `rounds._graded_answers()`, which is also the one recall write.
 `recall_answers` is **append-only**; `recall_schedule` is a **cache** of it —
 change a rule in `recall.py`, then run `scripts/rebuild_schedule.py`. Self-marked
-games are read from `Activity.self_marked` and nowhere else. The Flask session
+games are read from `Activity.self_marked` and nowhere else. **A card is a word
+or an interview question** (*`flashcards.kind`*, #656): the deck queries return
+words unless asked, a question lives only in its owner's private topics, and
+`games.INTERVIEW` stays out of `ACTIVITIES`. The Flask session
 is a signed cookie with a ~4 KB ceiling that Werkzeug enforces by **silently
 dropping it**.
 
@@ -217,7 +220,7 @@ do without goes in `web.CSRF_EXEMPT` with its reason, never around the check.
   `reports/scripts/md_to_pdf.py`). Small PRs are exempt unless asked.
 - **The console one-offs live in `scripts/`** (#442) — `apply_schema.py`,
   `seed_topics.py` + `seed_words.py`, `claim_topics.py`, `claim_flashcards.py`,
-  `retopic.py`, `rebuild_schedule.py` (#479), `find_bad_translations.py` (#544, report-only), `model_usage_report.py` (#562, read-only), `send_test_email.py` (#591), `daily_report.py` (#593, the Tasks tab), `weekly_numbers.py` (#607, read-only, for the weekly report), `fill_aspect_pairs.py` (#100), `check_topic_column.py` (#210, read-only). They are run, never imported by the app, which is why they can
+  `retopic.py`, `rebuild_schedule.py` (#479), `find_bad_translations.py` (#544, report-only), `model_usage_report.py` (#562, read-only), `send_test_email.py` (#591), `daily_report.py` (#593, the Tasks tab), `weekly_numbers.py` (#607, read-only, for the weekly report), `fill_aspect_pairs.py` (#100), `check_topic_column.py` (#210, read-only), `import_questions.py` (#656). They are run, never imported by the app, which is why they can
   sit in a directory of their own while the app's modules stay flat in the root
   (see #442 for why *those* have not moved: seven `Path(__file__)` sites that
   would fail **silently** one level down).
