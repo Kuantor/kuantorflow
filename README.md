@@ -159,3 +159,7 @@ kuantorflow/
 ├── settings/           # per-account settings JSON (gitignored)
 └── requirements.txt
 ```
+
+## License
+
+© 2026 Anton Kuznietsov. All rights reserved. The code is public for reading and review.
